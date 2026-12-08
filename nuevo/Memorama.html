@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memorama de recuerdos</title>
+  <link rel="stylesheet" href="styles.css?v=20261208-memorama">
+  <link rel="icon" type="image/png" href="assets/lily-icon.png">
+  <script defer src="header.js"></script>
+  <script defer src="memorama.js"></script>
+</head>
+<body class="romantic-home memory-game-page">
+<div class="floating-hearts" aria-hidden="true"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span></div>
+<header class="header site-header">
+  <a class="site-brand" href="nuevo.html" aria-label="Lily y Leo, inicio">Lily <em>&amp;</em> Leo <span aria-hidden="true">♥</span></a>
+  <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">☰</button>
+  <nav class="nav-desktop" aria-label="Navegación principal">
+    <a href="nuevo.html">Para mi Lily bonita &lt;3</a><a href="Desde que te conocí.html">Desde que te conocí</a><a href="Qué significas para mi.html">Qué significas para mi</a><a href="Leo.html">Lily y Leo</a><a href="CartaLily.html">Cartita para Lily</a><a href="Cumpleaños.html">Feliz Cumpleaños</a><a href="Collage L y L.html">Nuestro Album</a><a href="MiGraduacion.html">Mi Graduación</a><a href="Memorama.html" class="active" aria-current="page">Memorama</a>
+  </nav>
+  <nav id="mobile-menu" class="nav-mobile" aria-label="Navegación móvil">
+    <a href="nuevo.html">Para mi Lily bonita &lt;3</a><a href="Desde que te conocí.html">Desde que te conocí</a><a href="Qué significas para mi.html">Qué significas para mi</a><a href="Leo.html">Lily y Leo</a><a href="CartaLily.html">Cartita para Lily</a><a href="Cumpleaños.html">Feliz Cumpleaños</a><a href="Collage L y L.html">Nuestro Album</a><a href="MiGraduacion.html">Mi Graduación</a><a href="Memorama.html" class="active" aria-current="page">Memorama</a>
+  </nav>
+</header>
+<main class="memory-game-main">
+  <div class="memory-game-heading">
+    <span class="memory-game-ornament" aria-hidden="true">♡</span>
+    <p class="memory-game-eyebrow">UN JUEGO PARA NOSOTROS</p>
+    <h1>Memorama de recuerdos</h1>
+    <p>Encuentra las parejas y descubre nuestros recuerdos, una tarjeta a la vez.</p>
+  </div>
+  <section class="memory-game-panel" aria-label="Juego de memorama">
+    <div class="memory-game-toolbar">
+      <div class="memory-game-stats"><span>Movimientos <strong id="game-moves">0</strong></span><span>Tiempo <strong id="game-time">00:00</strong></span><span>Parejas <strong id="game-pairs">0 / 8</strong></span></div>
+      <button id="game-restart" class="memory-game-restart" type="button">Volver a jugar</button>
+    </div>
+    <div id="game-board" class="memory-game-board" aria-label="Tarjetas del memorama"></div>
+    <p id="game-status" class="memory-game-status" role="status" aria-live="polite">Elige dos tarjetas para comenzar.</p>
+    <noscript>Activa JavaScript para jugar al memorama.</noscript>
+  </section>
+</main>
+</body>
+</html>
