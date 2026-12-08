@@ -60,7 +60,7 @@
             previous.card.classList.remove('is-flipped'); card.classList.remove('is-flipped');
             previous.card.setAttribute('aria-label', `Tarjeta ${previous.position + 1}, boca abajo`);
             card.setAttribute('aria-label', `Tarjeta ${position + 1}, boca abajo`); locked = false;
-          }, 850);
+          }, 2500);
         }
       });
       board.append(card);
