@@ -35,7 +35,8 @@
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'memory-game-card';
       card.setAttribute('aria-label', `Tarjeta ${position + 1}, boca abajo`);
-      const back = document.createElement('span'); back.className = 'memory-game-card-back'; back.setAttribute('aria-hidden', 'true'); back.textContent = '♥';
+      const back = document.createElement('span'); back.className = 'memory-game-card-back'; back.setAttribute('aria-hidden', 'true');
+      back.innerHTML = '<span class="memory-game-monogram"><span class="memory-game-initials">L <i>&amp;</i> L</span><span class="memory-game-heart">♡</span><span class="memory-game-names">LILY &amp; LEO</span></span>';
       const image = document.createElement('img'); image.src = src; image.alt = ''; image.draggable = false;
       card.append(back, image);
       card.addEventListener('click', () => {

@@ -2538,3 +2538,25 @@ body.romantic-home iframe { max-width: 100%; }
 @media (prefers-reduced-motion:reduce) {
   .memory-game-card-back,.memory-game-card img { transition:none; }
 }
+
+
+/* Reverso Lily & Leo */
+.memory-game-card-back {
+  overflow:hidden; background:#b66a85; color:#fff7f4;
+}
+.memory-game-card-back::before,
+.memory-game-card-back::after {
+  position:absolute; z-index:1; color:#f9e4e9; line-height:1;
+  font-family:Georgia,serif; pointer-events:none;
+}
+.memory-game-card-back::before { content:"✧"; top:11%; left:13%; font-size:clamp(.8rem,2.4vw,1.25rem); }
+.memory-game-card-back::after { content:"✦"; right:14%; bottom:12%; font-size:clamp(.55rem,1.5vw,.85rem); }
+.memory-game-monogram {
+  position:absolute; inset:8%; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; border:1px solid rgba(255,247,244,.65);
+  line-height:1; text-align:center;
+}
+.memory-game-initials { color:#fff7f4; font:400 clamp(1.1rem,4vw,2.8rem)/1 Georgia,serif; letter-spacing:-.08em; white-space:nowrap; }
+.memory-game-initials i { color:#f6d9df; font-size:.7em; font-weight:400; }
+.memory-game-heart { color:#fff7f4; font:400 clamp(.8rem,2vw,1.3rem)/1 Georgia,serif; margin:clamp(.25rem,1.3vw,.7rem) 0; }
+.memory-game-names { color:#fff7f4; font:500 clamp(.42rem,1.1vw,.65rem)/1 "Segoe UI",sans-serif; letter-spacing:.13em; white-space:nowrap; }
