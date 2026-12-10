@@ -2785,3 +2785,75 @@ body.romantic-letter .title-heart,
 }
 .graduation-page .graduation-title-group { display:table; max-width:100%; }
 .graduation-page .graduation-title-group .graduation-icon { margin-left:auto; margin-right:auto; }
+
+
+/* Encabezado editorial compartido: marca centrada y navegación en una segunda línea. */
+body .header.site-header {
+  flex-direction: column;
+  justify-content: center;
+  gap: .8rem;
+  min-height: 0;
+  padding: 1rem clamp(1rem, 4vw, 3.5rem) 0;
+  text-align: center;
+}
+body .header.site-header .site-brand {
+  max-width: 100%;
+  font-size: 1.65rem;
+}
+body .header.site-header .nav-desktop {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: .15rem .3rem;
+  padding: .45rem 0 .6rem;
+  border-top: 1px solid rgba(195, 126, 148, .2);
+}
+body .header.site-header .nav-desktop a {
+  padding: .4rem .65rem;
+}
+body .header.site-header .nav-desktop a.active {
+  color: #ad5b7a;
+  background: transparent;
+}
+body .header.site-header .nav-desktop a:hover {
+  background: #f8e7ec;
+}
+body .header.site-header .menu-toggle,
+body .header.site-header .nav-mobile.show { display: none; }
+
+@media (max-width: 900px) {
+  body .header.site-header {
+    min-height: 68px;
+    padding: .7rem 4.25rem;
+  }
+  body .header.site-header .site-brand {
+    max-width: 100%;
+    font-size: clamp(1.3rem, 5.5vw, 1.55rem);
+  }
+  body .header.site-header .nav-desktop { display: none; }
+  body .header.site-header .menu-toggle {
+    display: grid;
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    place-items: center;
+    transform: translateY(-50%);
+  }
+  body .header.site-header .nav-mobile {
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    text-align: left;
+  }
+  body .header.site-header .nav-mobile.show { display: flex; }
+  body .header.site-header .nav-mobile a {
+    min-height: 44px;
+    padding: .65rem .8rem;
+    font-size: .98rem;
+    line-height: 1.35;
+    white-space: normal;
+  }
+}

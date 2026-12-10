@@ -17,5 +17,5 @@
       toggle.focus();
     }
   });
-  window.matchMedia("(min-width: 1101px)").addEventListener("change", () => setOpen(false));
+  window.matchMedia("(min-width: 901px)").addEventListener("change", () => setOpen(false));
 })();
