@@ -73,10 +73,6 @@
     });
   }
   document.getElementById('game-restart').addEventListener('click', startGame);
-  document.getElementById('surprise-restart').addEventListener('click', () => {
-    startGame();
-    document.getElementById('game-restart').focus();
-  });
   document.getElementById('surprise-close').addEventListener('click', () => surprise.close());
   startGame();
 })();

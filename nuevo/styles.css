@@ -2658,3 +2658,24 @@ body.romantic-home iframe { max-width: 100%; }
   .memory-game-card.is-matched::after { animation:none; }
   .memory-surprise-paper { animation:none; }
 }
+
+
+/* Destino provisional de la sorpresa de aniversario. */
+.memory-surprise-restart { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; text-decoration:none; }
+.anniversary-preview-main {
+  position:relative; z-index:1; box-sizing:border-box; max-width:920px;
+  margin:0 auto; padding:clamp(4rem,10vw,8rem) 1.2rem;
+  text-align:center;
+}
+.anniversary-preview-main .anniversary-heart { color:#c77993; font:2.8rem/1 Georgia,serif; }
+.anniversary-preview-main h1 {
+  color:#563b47; margin:1.5rem auto; text-align:center; text-shadow:none;
+  font:400 clamp(2.7rem,8vw,5.8rem)/1.05 Georgia,serif; letter-spacing:-.05em;
+}
+.anniversary-preview-main p { color:#8d737d; text-align:center; font:1.1rem/1.8 Georgia,serif; }
+.anniversary-preview-main a {
+  display:inline-flex; margin-top:2rem; padding:.8rem 1.3rem; border:1px solid #d5a3b6;
+  border-radius:999px; color:#a95778; background:#fff9fa; text-decoration:none;
+  font:600 .9rem/1.3 "Segoe UI",sans-serif;
+}
+.anniversary-preview-main a:focus-visible { outline:2px solid #a84e70; outline-offset:3px; }
