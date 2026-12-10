@@ -2560,3 +2560,6 @@ body.romantic-home iframe { max-width: 100%; }
 .memory-game-initials i { color:#f6d9df; font-size:.7em; font-weight:400; }
 .memory-game-heart { color:#fff7f4; font:400 clamp(.8rem,2vw,1.3rem)/1 Georgia,serif; margin:clamp(.25rem,1.3vw,.7rem) 0; }
 .memory-game-names { color:#fff7f4; font:500 clamp(.42rem,1.1vw,.65rem)/1 "Segoe UI",sans-serif; letter-spacing:.13em; white-space:nowrap; }
+
+
+.memory-game-status:empty { display:none; }

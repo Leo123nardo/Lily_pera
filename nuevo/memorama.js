@@ -24,7 +24,7 @@
     first = null; locked = false; moves = 0; pairs = 0; startedAt = null;
     movesLabel.textContent = '0'; timeLabel.textContent = '00:00';
     pairsLabel.textContent = `0 / ${photos.length}`;
-    status.textContent = 'Elige dos tarjetas para comenzar.';
+    status.textContent = '';
     board.replaceChildren();
     const cards = photos.flatMap((src, index) => [{ src, index }, { src, index }]);
     for (let i = cards.length - 1; i > 0; i--) {
