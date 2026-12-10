@@ -2754,3 +2754,10 @@ body.romantic-home iframe { max-width: 100%; }
   margin:0; text-align:center; color:#a07c8a;
   font:italic 1.1rem/1.8 Georgia,serif;
 }
+
+
+/* Orientación de dos recuerdos del álbum, sin alterar los archivos originales. */
+.scrapbook-page .scrapbook-card img.album-rotada-izquierda,
+.scrapbook-page .scrapbook-card img.album-rotada-izquierda:hover { transform:rotate(-90deg) scale(.78); }
+.scrapbook-page .scrapbook-card img.album-rotada-derecha,
+.scrapbook-page .scrapbook-card img.album-rotada-derecha:hover { transform:rotate(90deg) scale(.78); }
