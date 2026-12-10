@@ -2772,3 +2772,16 @@ body.romantic-home iframe { max-width: 100%; }
 .memory-game-card img.memory-photo-right:hover { object-fit:contain; transform:rotateY(180deg) rotate(90deg) scale(.78); }
 .memory-game-card.is-flipped img.memory-photo-right,
 .memory-game-card.is-flipped img.memory-photo-right:hover { transform:rotateY(0deg) rotate(90deg) scale(.78); }
+
+
+/* Corazón uniforme en los títulos y birrete centrado sobre su encabezado. */
+.story-page .story-ornament,
+body.romantic-letter .title-heart,
+.scrapbook-page .title-heart,
+.memory-game-page .memory-game-ornament,
+.anniversary-preview .anniversary-letter-heart {
+  display:block; margin:0 auto 1.2rem; color:var(--romantic-rose);
+  font:400 2rem/normal Georgia,serif; text-align:center;
+}
+.graduation-page .graduation-title-group { display:table; max-width:100%; }
+.graduation-page .graduation-title-group .graduation-icon { margin-left:auto; margin-right:auto; }
