@@ -2761,3 +2761,14 @@ body.romantic-home iframe { max-width: 100%; }
 .scrapbook-page .scrapbook-card img.album-rotada-izquierda:hover { transform:rotate(-90deg) scale(.78); }
 .scrapbook-page .scrapbook-card img.album-rotada-derecha,
 .scrapbook-page .scrapbook-card img.album-rotada-derecha:hover { transform:rotate(90deg) scale(.78); }
+
+
+/* Mantener la orientación de las fotos elegidas para el memorama. */
+.memory-game-card img.memory-photo-left,
+.memory-game-card img.memory-photo-left:hover { object-fit:contain; transform:rotateY(180deg) rotate(-90deg) scale(.78); }
+.memory-game-card.is-flipped img.memory-photo-left,
+.memory-game-card.is-flipped img.memory-photo-left:hover { transform:rotateY(0deg) rotate(-90deg) scale(.78); }
+.memory-game-card img.memory-photo-right,
+.memory-game-card img.memory-photo-right:hover { object-fit:contain; transform:rotateY(180deg) rotate(90deg) scale(.78); }
+.memory-game-card.is-flipped img.memory-photo-right,
+.memory-game-card.is-flipped img.memory-photo-right:hover { transform:rotateY(0deg) rotate(90deg) scale(.78); }
