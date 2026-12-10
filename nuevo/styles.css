@@ -2747,3 +2747,10 @@ body.romantic-home iframe { max-width: 100%; }
   .anniversary-letter-photo { position:relative; right:auto; bottom:auto; margin:-.5rem auto 0; width:min(47%,170px); }
   .anniversary-letter-back { margin-top:2rem; }
 }
+
+
+/* Lily y Leo · próximo capítulo */
+.chapters-page .chapter-coming-soon p {
+  margin:0; text-align:center; color:#a07c8a;
+  font:italic 1.1rem/1.8 Georgia,serif;
+}
