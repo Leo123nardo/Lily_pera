@@ -56,7 +56,7 @@
           if (pairs === photos.length) { updateTime(); clearInterval(timer); }
         } else {
           locked = true; const previous = first; first = null;
-          status.textContent = 'Sigue intentando, cada recuerdo tiene su pareja.';
+          status.textContent = '';
           pending = setTimeout(() => {
             previous.card.classList.remove('is-flipped'); card.classList.remove('is-flipped');
             previous.card.setAttribute('aria-label', `Tarjeta ${previous.position + 1}, boca abajo`);
