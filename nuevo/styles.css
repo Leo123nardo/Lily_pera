@@ -2563,3 +2563,42 @@ body.romantic-home iframe { max-width: 100%; }
 
 
 .memory-game-status:empty { display:none; }
+
+
+/* Memorama · cinta editorial para marcadores y reinicio. */
+.memory-game-page .memory-game-toolbar {
+  display:flex; align-items:center; gap:clamp(1rem,3vw,2rem);
+  padding:1rem 0; margin:0 0 1.6rem;
+  border-top:1px solid #e6cbd5; border-bottom:1px solid #e6cbd5;
+}
+.memory-game-page .memory-game-stats {
+  display:flex; flex:1 1 0; flex-wrap:nowrap; gap:0;
+  min-width:0; width:auto;
+}
+.memory-game-page .memory-game-stats > span {
+  flex:1 1 0; min-width:0; align-items:center; justify-content:center;
+  gap:.45rem; text-align:center; color:#a47588;
+  font:600 .68rem/1.3 "Segoe UI",sans-serif; letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.memory-game-page .memory-game-stats > span + span { border-left:1px solid #ead4dc; }
+.memory-game-page .memory-game-stats strong {
+  color:#5d404d; font:400 clamp(1.3rem,2.6vw,1.8rem)/1.1 Georgia,serif;
+  letter-spacing:0; font-variant-numeric:tabular-nums;
+}
+.memory-game-page .memory-game-restart {
+  display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+  min-height:44px; margin:0; padding:.7rem 1.1rem; border:1px solid #c9859d;
+  border-radius:999px; background:transparent; color:#aa5978;
+  font:600 .85rem/1.3 "Segoe UI",sans-serif; white-space:nowrap;
+}
+.memory-game-page .memory-game-restart::before {
+  content:"↻"; font:400 1.25rem/1 Georgia,serif;
+}
+.memory-game-page .memory-game-restart:hover { background:#f8e7ed; }
+@media (max-width:600px) {
+  .memory-game-page .memory-game-toolbar { flex-wrap:wrap; justify-content:center; gap:1rem; }
+  .memory-game-page .memory-game-stats { flex-basis:100%; width:100%; }
+  .memory-game-page .memory-game-stats > span { font-size:clamp(.54rem,2.5vw,.65rem); letter-spacing:.06em; }
+  .memory-game-page .memory-game-stats strong { font-size:clamp(1.25rem,5vw,1.6rem); }
+}
