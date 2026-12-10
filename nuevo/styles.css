@@ -2602,3 +2602,59 @@ body.romantic-home iframe { max-width: 100%; }
   .memory-game-page .memory-game-stats > span { font-size:clamp(.54rem,2.5vw,.65rem); letter-spacing:.06em; }
   .memory-game-page .memory-game-stats strong { font-size:clamp(1.25rem,5vw,1.6rem); }
 }
+
+
+/* Sello de pareja y carta sorpresa */
+.memory-game-card.is-matched::after {
+  content:"♡"; position:absolute; z-index:3; top:50%; left:50%;
+  display:grid; place-items:center; width:clamp(2rem,5vw,3rem); aspect-ratio:1;
+  border:2px solid #f8dfe8; border-radius:50%; background:#ba718c; color:#fff7f8;
+  font:400 clamp(1.3rem,3vw,2rem)/1 Georgia,serif;
+  pointer-events:none; opacity:0;
+  animation:memory-seal 1.35s ease-out .35s both;
+}
+@keyframes memory-seal {
+  0% { opacity:0; transform:translate(-50%,-50%) scale(.5); }
+  25%,70% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  100% { opacity:0; transform:translate(-50%,-65%) scale(.9); }
+}
+.memory-surprise {
+  box-sizing:border-box; width:min(90vw,440px); max-height:90vh;
+  margin:auto; padding:0; border:0; border-radius:16px; overflow:auto;
+  background:#e9c0d0; color:#624552;
+  box-shadow:0 24px 80px rgba(73,40,54,.28);
+}
+.memory-surprise::backdrop { background:rgba(69,42,54,.42); }
+.memory-surprise-envelope {
+  position:relative; overflow:hidden; padding:clamp(1.25rem,6vw,2.5rem);
+  background:#e9c0d0;
+}
+.memory-surprise-envelope::before {
+  content:""; position:absolute; inset:0; background:#f7dce6;
+  clip-path:polygon(0 0,100% 0,50% 58%);
+}
+.memory-surprise-paper {
+  position:relative; box-sizing:border-box; padding:clamp(2.4rem,8vw,3.5rem) 1.2rem;
+  border:1px solid #f1dce2; border-radius:7px; background:#fffaf8;
+  box-shadow:0 8px 28px rgba(105,61,78,.14); text-align:center;
+  animation:memory-letter-arrive .7s ease-out both;
+}
+.memory-surprise-heart { display:block; color:#c77993; font:2.5rem/1 Georgia,serif; margin-bottom:1rem; }
+.memory-surprise-paper h2 { margin:0; color:#624552; font:400 clamp(2.4rem,9vw,3.4rem)/1.1 Georgia,serif; text-shadow:none; }
+.memory-surprise-paper p { margin:1rem auto 1.5rem; color:#967783; font:1.05rem/1.6 Georgia,serif; text-align:center; }
+.memory-surprise-close {
+  position:absolute; top:.55rem; right:.7rem; border:0; background:transparent;
+  color:#a95778; font:1.8rem/1 Georgia,serif; width:44px; height:44px; cursor:pointer;
+}
+.memory-surprise-restart {
+  min-height:44px; border:1px solid #d5a3b6; border-radius:999px;
+  padding:.7rem 1.2rem; background:#fff9fa; color:#a95778;
+  font:600 .9rem/1.3 "Segoe UI",sans-serif; cursor:pointer;
+}
+.memory-surprise-restart:hover { background:#f8e7ed; }
+.memory-surprise-close:focus-visible,.memory-surprise-restart:focus-visible { outline:2px solid #a84e70; outline-offset:3px; }
+@keyframes memory-letter-arrive { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) {
+  .memory-game-card.is-matched::after { animation:none; }
+  .memory-surprise-paper { animation:none; }
+}

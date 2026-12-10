@@ -11,6 +11,7 @@
   const timeLabel = document.getElementById('game-time');
   const pairsLabel = document.getElementById('game-pairs');
   const status = document.getElementById('game-status');
+  const surprise = document.getElementById('game-surprise');
   let first, locked, moves, pairs, startedAt, timer, pending;
 
   function updateTime() {
@@ -21,6 +22,7 @@
   function startGame() {
     clearInterval(timer);
     clearTimeout(pending);
+    if (surprise.open) surprise.close();
     first = null; locked = false; moves = 0; pairs = 0; startedAt = null;
     movesLabel.textContent = '0'; timeLabel.textContent = '00:00';
     pairsLabel.textContent = `0 / ${photos.length}`;
@@ -53,7 +55,10 @@
           card.setAttribute('aria-label', `Tarjeta ${position + 1}, pareja encontrada`);
           pairs++; pairsLabel.textContent = `${pairs} / ${photos.length}`; first = null;
           status.textContent = pairs === photos.length ? '¡Encontraste todos nuestros recuerdos! ♡' : '¡Encontraste una pareja!';
-          if (pairs === photos.length) { updateTime(); clearInterval(timer); }
+          if (pairs === photos.length) {
+            updateTime(); clearInterval(timer);
+            pending = setTimeout(() => surprise.showModal(), 1600);
+          }
         } else {
           locked = true; const previous = first; first = null;
           status.textContent = '';
@@ -68,5 +73,10 @@
     });
   }
   document.getElementById('game-restart').addEventListener('click', startGame);
+  document.getElementById('surprise-restart').addEventListener('click', () => {
+    startGame();
+    document.getElementById('game-restart').focus();
+  });
+  document.getElementById('surprise-close').addEventListener('click', () => surprise.close());
   startGame();
 })();

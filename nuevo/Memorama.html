@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Memorama de recuerdos</title>
-  <link rel="stylesheet" href="styles.css?v=20261209-cinta-editorial">
+  <link rel="stylesheet" href="styles.css?v=20261209-carta-sorpresa">
   <link rel="icon" type="image/png" href="assets/lily-icon.png">
   <script defer src="header.js"></script>
-  <script defer src="memorama.js?v=20261209-sin-mensaje"></script>
+  <script defer src="memorama.js?v=20261209-carta-sorpresa"></script>
 </head>
 <body class="romantic-home memory-game-page">
 <div class="floating-hearts" aria-hidden="true"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span></div>
@@ -36,5 +36,16 @@
     <noscript>Activa JavaScript para jugar al memorama.</noscript>
   </section>
 </main>
+<dialog id="game-surprise" class="memory-surprise" aria-labelledby="surprise-title" aria-describedby="surprise-message">
+  <div class="memory-surprise-envelope">
+    <div class="memory-surprise-paper">
+      <button class="memory-surprise-close" id="surprise-close" type="button" aria-label="Cerrar carta">×</button>
+      <span class="memory-surprise-heart" aria-hidden="true">♡</span>
+      <h2 id="surprise-title">Para ti</h2>
+      <p id="surprise-message">Cada recuerdo contigo es especial.</p>
+      <button class="memory-surprise-restart" id="surprise-restart" type="button">Volver a jugar</button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>
