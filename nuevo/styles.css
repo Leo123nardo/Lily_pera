@@ -2857,3 +2857,25 @@ body .header.site-header .nav-mobile.show { display: none; }
     white-space: normal;
   }
 }
+
+
+/* Entrada suave en las páginas que todavía no tenían una animación inicial. */
+@media (prefers-reduced-motion: no-preference) {
+  .story-page .story-main,
+  body.romantic-letter .letter-main,
+  .birthday-page .birthday-main,
+  .graduation-page .graduation-editorial,
+  .memory-game-page .memory-game-main,
+  .scrapbook-page .intro,
+  .anniversary-preview .anniversary-letter-main {
+    animation: romantic-page-arrive .75s ease-out;
+  }
+}
+@keyframes romantic-page-arrive {
+  from { opacity: .15; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrapbook-page .intro,
+  .scrapbook-page #scrapbook-title { animation: none; }
+}
