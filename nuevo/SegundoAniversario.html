@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Nuestro segundo aniversario</title>
-  <link rel="stylesheet" href="styles.css?v=20261210-editorial">
+  <link rel="stylesheet" href="styles.css?v=20261211-aniversario">
   <link rel="icon" type="image/png" href="assets/lily-icon.png">
   <script defer src="header.js?v=20261210-editorial"></script>
+  <script defer src="aniversario.js?v=20261211"></script>
 </head>
 <body class="romantic-home anniversary-preview">
 <div class="floating-hearts" aria-hidden="true"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span></div>
@@ -21,27 +22,54 @@
     <a href="nuevo.html">Para mi Lily bonita &lt;3</a><a href="Desde que te conocí.html">Desde que te conocí</a><a href="Qué significas para mi.html">Qué significas para mi</a><a href="Leo.html">Lily y Leo</a><a href="CartaLily.html">Cartita para Lily</a><a href="Cumpleaños.html">Feliz Cumpleaños</a><a href="Collage L y L.html">Nuestro Album</a><a href="MiGraduacion.html">Mi Graduación</a><a href="Memorama.html">Memorama</a>
   </nav>
 </header>
-<main class="anniversary-letter-main">
-  <div class="anniversary-letter-heading">
-    <span class="anniversary-letter-heart" aria-hidden="true">♡</span>
-    <h1>Dos años <em>contigo</em></h1>
-  </div>
-  <section class="anniversary-letter-composition" aria-label="Carta de nuestro segundo aniversario">
-    <article class="anniversary-letter-paper">
-      <span class="anniversary-letter-paper-heart" aria-hidden="true">♡</span>
-      <p class="anniversary-letter-eyebrow">Un mensaje para ti</p>
-      <div class="anniversary-letter-message">
-        <!-- El mensaje personal del aniversario se puede agregar aquí. -->
-        <p>Aquí irá nuestro mensaje de aniversario.</p>
-      </div>
-      <div class="anniversary-letter-signature" aria-hidden="true">♡</div>
-    </article>
-    <div class="anniversary-letter-photo" role="img" aria-label="Espacio reservado para una fotografía">
-      <span class="anniversary-letter-photo-icon" aria-hidden="true">♡</span>
-      <span>Espacio para una fotografía</span>
+<main class="anniversary-magazine">
+  <section class="anniversary-cover anniversary-reveal" aria-labelledby="anniversary-title">
+    <div class="anniversary-cover-copy">
+      <div class="anniversary-cover-heading"><span class="anniversary-letter-heart" aria-hidden="true">♡</span><h1 id="anniversary-title">Nuestros <em>dos años</em></h1></div>
+      <p class="anniversary-dates">19 · 12 · 2024 <span aria-hidden="true">—</span> 19 · 12 · 2026</p>
+      <div class="anniversary-cover-rule" aria-hidden="true"></div>
+      <p class="anniversary-cover-subtitle">Feliz 2do aniversario, mi corazón</p>
+    </div>
+    <div class="anniversary-photo-placeholder anniversary-cover-photo" aria-label="Espacio reservado para la fotografía principal"><span aria-hidden="true">♡</span><span>Fotografía de ustedes</span></div>
+  </section>
+
+  <section class="anniversary-moments anniversary-reveal" aria-labelledby="anniversary-moments-title">
+    <h2 id="anniversary-moments-title">Momentos que nunca olvidaremos</h2>
+    <div class="anniversary-photo-grid" aria-label="Espacios reservados para fotografías">
+      <div class="anniversary-photo-placeholder" aria-hidden="true"><span>♡</span></div>
+      <div class="anniversary-photo-placeholder" aria-hidden="true"><span>♡</span></div>
+      <div class="anniversary-photo-placeholder" aria-hidden="true"><span>♡</span></div>
+    </div>
+    <div class="anniversary-timeline" aria-label="Nuestros dos años">
+      <div><strong>2024</strong><span>El comienzo</span></div>
+      <div><strong>2025</strong><span>Un año juntos</span></div>
+      <div><strong>2026</strong><span>Dos años juntos</span></div>
     </div>
   </section>
-  <a class="anniversary-letter-back" href="Memorama.html">Volver al memorama</a>
+
+  <section class="anniversary-reasons anniversary-reveal" aria-labelledby="anniversary-reasons-title">
+    <h2 id="anniversary-reasons-title">Lo que amo de ti</h2>
+    <p class="anniversary-reasons-hint">Toca cada tarjeta para descubrirla</p>
+    <div class="anniversary-reasons-grid" id="anniversary-reasons-grid">
+      <!-- Los 20 mensajes personales se agregarán a las tarjetas cuando estén listos. -->
+    </div>
+  </section>
+
+  <section class="anniversary-song anniversary-reveal" aria-labelledby="anniversary-song-title">
+    <div class="anniversary-song-icon" aria-hidden="true">♫</div>
+    <div class="anniversary-song-copy"><h2 id="anniversary-song-title">Una canción para nosotros</h2><p>La canción que elijas</p></div>
+    <!-- El reproductor se habilitará cuando se comparta la canción. -->
+    <button class="anniversary-song-play" type="button" disabled aria-label="Canción aún no disponible">▶</button>
+  </section>
+
+  <section class="anniversary-ending anniversary-reveal" aria-labelledby="anniversary-ending-title">
+    <h2 id="anniversary-ending-title">Una carta para ti</h2>
+    <div class="anniversary-envelope" aria-hidden="true"><div class="anniversary-envelope-paper">♡</div><div class="anniversary-envelope-fold"></div><div class="anniversary-envelope-seal">♡</div></div>
+    <button class="anniversary-open-letter" type="button" aria-expanded="false" aria-controls="anniversary-letter-message">Abrelo</button>
+    <div class="anniversary-letter-content" id="anniversary-letter-message" hidden>
+      <p>Aquí irá nuestro mensaje de aniversario.</p>
+    </div>
+  </section>
 </main>
 </body>
 </html>
