@@ -41,3 +41,50 @@ body.drawing-page .drawing-gallery {margin-top:2.5rem;}
 @media (max-width:700px) {#drawing-status{width:100%;margin-left:0}.drawing-page button{min-height:44px}.drawing-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.drawing-tool-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.drawing-tool{justify-content:center}.drawing-tool span{font-size:.8rem}}
 @media (max-width:380px) {.drawing-tool-group{grid-template-columns:repeat(2,minmax(0,1fr))}.drawing-gallery-grid{grid-template-columns:1fr}.drawing-actions button{flex:1 1 40%}}
 @media (prefers-reduced-motion:no-preference) {.drawing-main{animation:romantic-page-arrive .75s ease-out;}}
+
+/* Drawing studio: compact controls leave more room for the canvas. */
+.drawing-page .drawing-main {max-width:1500px;padding-top:clamp(2rem,4vw,3.5rem)}
+.drawing-heading {margin-bottom:1.3rem}
+.drawing-heading h1 {font-size:clamp(2.6rem,5vw,4.5rem)}
+.drawing-heading p {margin:.35rem 0}
+.drawing-auth {padding:.65rem 1rem}
+.drawing-notice {padding:.65rem 1rem}
+body.drawing-page .drawing-studio {padding:0;overflow:hidden}
+.drawing-top {padding:1rem 1.2rem;display:flex;align-items:end;gap:.8rem}
+.drawing-title-field {display:grid;gap:.3rem;flex:1 1 210px;max-width:300px}
+.drawing-top input {width:100%;max-width:none}
+#drawing-status {margin:0 auto 0 0;align-self:center;flex:1 1 170px;line-height:1.4}
+.drawing-file-actions {display:flex;gap:.4rem;flex-wrap:wrap}
+.drawing-toolbar {display:grid;grid-template-columns:minmax(210px,1fr) minmax(210px,1fr) minmax(220px,1fr);gap:0;margin:0;padding:.1rem .45rem;background:#fbf2f5;border-block:1px solid #efd9e0}
+.drawing-ribbon-group {padding:.85rem .75rem;min-width:0}
+.drawing-ribbon-group + .drawing-ribbon-group {border-left:1px solid #ead5dc}
+.drawing-group-label {margin:0 0 .6rem;color:#9d7182;font:600 .7rem/1.2 'Segoe UI',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.drawing-tool-group {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;align-items:stretch}
+.drawing-page .drawing-tool {min-width:0;min-height:54px;padding:.35rem .15rem;display:flex;flex-direction:column;justify-content:center;gap:.1rem;border-color:transparent;background:transparent;font-size:.67rem;line-height:1.15}
+.drawing-tool b {font:400 1.25rem/1 Georgia,serif}
+.drawing-page .drawing-tool.is-active,.drawing-page .drawing-tool:hover:not(:disabled) {background:#f2dce4;border-color:#dcaebe}
+.drawing-options {display:flex;gap:.35rem .7rem}
+.drawing-options label {min-height:34px}
+.drawing-options input[type=color] {width:38px;height:34px}
+.drawing-swatches {display:grid;grid-template-columns:repeat(5,22px);gap:4px}
+.drawing-page .drawing-swatches button {width:22px;height:22px;min-height:0;padding:0;background:var(--swatch);border:1px solid #d5bfc7;border-radius:5px}
+.drawing-page .drawing-swatches button:hover {background:var(--swatch);outline:2px solid #b86e8a;outline-offset:2px}
+.drawing-size {flex:1 1 150px}.drawing-size input {width:min(100%,120px)}
+.drawing-fill {flex:1 1 100%}
+.drawing-text-option {flex:1 1 100%;display:flex}
+.drawing-text-option[hidden] {display:none}
+.drawing-text-option input {min-width:0;width:100%;padding:.5rem;border:1px solid #e6ccd5;border-radius:7px;background:#fff;color:#563b47}
+.drawing-actions-group {grid-column:1 / -1;border-top:1px solid #ead5dc;border-left:0 !important;display:flex;align-items:center;gap:1rem;padding:.55rem .75rem}
+.drawing-actions-group .drawing-group-label {margin:0}
+.drawing-actions {gap:.35rem}
+.drawing-page .drawing-actions button {min-height:36px;padding:.4rem .7rem;font-size:.8rem}
+.drawing-canvas-heading {display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.7rem 1.2rem;color:#896d79;font:.8rem/1.4 'Segoe UI',sans-serif}
+.drawing-zoom {display:flex;align-items:center;gap:.25rem}
+.drawing-page .drawing-zoom button {min-height:32px;padding:.25rem .55rem}
+.drawing-zoom output {min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums}
+.drawing-canvas-wrap {margin:0 1.2rem;overflow:auto;max-height:75vh;background:#f4ebee;line-height:0;overscroll-behavior:contain}
+#drawing-canvas {max-width:none;aspect-ratio:3/2;box-shadow:0 1px 8px #84627122}
+.drawing-bottom {padding:0 1.2rem 1rem;margin-top:.6rem}
+@media (max-width:1000px) {.drawing-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.drawing-colors{border-top:1px solid #ead5dc;border-left:0 !important}.drawing-actions-group{grid-column:auto;border-left:1px solid #ead5dc !important;display:block}.drawing-actions-group .drawing-group-label{margin:0 0 .6rem}}
+@media (max-width:700px) {.drawing-top{align-items:stretch}.drawing-title-field{max-width:none}.drawing-file-actions{width:100%}.drawing-file-actions button{flex:1 1 auto}.drawing-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.drawing-ribbon-group{padding:.7rem .45rem}.drawing-tool-group{grid-template-columns:repeat(3,minmax(0,1fr))}.drawing-page .drawing-tool span{font-size:.63rem}.drawing-canvas-wrap{margin:0 .7rem}.drawing-canvas-heading{padding:.7rem}.drawing-bottom{padding:0 .7rem .8rem}.drawing-canvas-wrap{max-height:65vh}}
+@media (max-width:400px) {.drawing-toolbar{grid-template-columns:1fr}.drawing-ribbon-group + .drawing-ribbon-group{border-left:0 !important;border-top:1px solid #ead5dc}.drawing-tool-group{grid-template-columns:repeat(4,minmax(0,1fr))}.drawing-actions-group{grid-column:auto}.drawing-actions button{flex:1 1 auto}.drawing-bottom span:last-child{display:none}}

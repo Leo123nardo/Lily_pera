@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nuestro pizarrón</title>
   <link rel="stylesheet" href="styles.css?v=20261211-entradas">
-  <link rel="stylesheet" href="pizarron.css?v=20261214-compartido">
+  <link rel="stylesheet" href="pizarron.css?v=20261214-estudio">
   <link rel="icon" type="image/png" href="assets/lily-icon.png">
   <script defer src="header.js?v=20261210-editorial"></script>
-  <script defer src="pizarron.js?v=20261214-compartido"></script>
+  <script defer src="pizarron.js?v=20261214-estudio"></script>
 </head>
 <body class="romantic-home drawing-page">
 <div class="floating-hearts" aria-hidden="true"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span></div>
@@ -32,21 +32,32 @@
   <div id="drawing-workspace" hidden>
   <div class="drawing-notice">Tu borrador se guarda en este dispositivo. Pulsa «Guardar dibujo» para compartirlo con Lily y Leo.</div>
   <section class="drawing-studio" aria-label="Editor de dibujo">
-    <div class="drawing-top"><label for="drawing-title">Nombre del dibujo</label><input id="drawing-title" type="text" maxlength="80" value="Nuestro dibujo"><span id="drawing-status" role="status" aria-live="polite">Preparando el pizarrón…</span></div>
+    <div class="drawing-top"><div class="drawing-title-field"><label for="drawing-title">Nombre del dibujo</label><input id="drawing-title" type="text" maxlength="80" value="Nuestro dibujo"></div><span id="drawing-status" role="status" aria-live="polite">Preparando el pizarrón…</span><div class="drawing-file-actions"><button type="button" id="drawing-new">Nuevo</button><button type="button" id="drawing-save-copy">Guardar copia</button><button type="button" id="drawing-save">Guardar dibujo</button></div></div>
     <div class="drawing-toolbar" role="toolbar" aria-label="Herramientas de dibujo">
-      <div class="drawing-tool-group" aria-label="Herramientas">
-        <button type="button" class="drawing-tool is-active" data-tool="brush" aria-pressed="true">✎ <span>Lápiz</span></button>
-        <button type="button" class="drawing-tool" data-tool="eraser" aria-pressed="false">◧ <span>Borrador</span></button>
-        <button type="button" class="drawing-tool" data-tool="line" aria-pressed="false">╱ <span>Línea</span></button>
-        <button type="button" class="drawing-tool" data-tool="rectangle" aria-pressed="false">□ <span>Rectángulo</span></button>
-        <button type="button" class="drawing-tool" data-tool="ellipse" aria-pressed="false">◯ <span>Óvalo</span></button>
-        <button type="button" class="drawing-tool" data-tool="fill" aria-pressed="false">◩ <span>Rellenar</span></button>
-      </div>
-      <div class="drawing-options"><label>Color <input id="drawing-color" type="color" value="#b46b88"></label><label class="drawing-size">Grosor <input id="drawing-size" type="range" min="1" max="40" value="5"><output id="drawing-size-value">5</output></label><label class="drawing-fill"><input id="drawing-filled" type="checkbox"> Figuras rellenas</label></div>
-      <div class="drawing-actions"><button type="button" id="drawing-undo" disabled>Deshacer</button><button type="button" id="drawing-redo" disabled>Rehacer</button><button type="button" id="drawing-clear">Limpiar</button><button type="button" id="drawing-export">Descargar PNG</button></div>
+      <div class="drawing-ribbon-group"><p class="drawing-group-label">Herramientas</p><div class="drawing-tool-group">
+        <button type="button" class="drawing-tool is-active" data-tool="brush" aria-pressed="true"><b aria-hidden="true">✎</b><span>Lápiz</span></button>
+        <button type="button" class="drawing-tool" data-tool="marker" aria-pressed="false"><b aria-hidden="true">▰</b><span>Marcador</span></button>
+        <button type="button" class="drawing-tool" data-tool="spray" aria-pressed="false"><b aria-hidden="true">⁙</b><span>Aerógrafo</span></button>
+        <button type="button" class="drawing-tool" data-tool="eraser" aria-pressed="false"><b aria-hidden="true">▱</b><span>Borrador</span></button>
+        <button type="button" class="drawing-tool" data-tool="fill" aria-pressed="false"><b aria-hidden="true">◩</b><span>Relleno</span></button>
+        <button type="button" class="drawing-tool" data-tool="picker" aria-pressed="false"><b aria-hidden="true">⌁</b><span>Cuentagotas</span></button>
+        <button type="button" class="drawing-tool" data-tool="text" aria-pressed="false"><b aria-hidden="true">T</b><span>Texto</span></button>
+      </div></div>
+      <div class="drawing-ribbon-group"><p class="drawing-group-label">Formas</p><div class="drawing-tool-group drawing-shapes">
+        <button type="button" class="drawing-tool" data-tool="line" aria-pressed="false"><b aria-hidden="true">╱</b><span>Línea</span></button>
+        <button type="button" class="drawing-tool" data-tool="rectangle" aria-pressed="false"><b aria-hidden="true">▭</b><span>Rectángulo</span></button>
+        <button type="button" class="drawing-tool" data-tool="ellipse" aria-pressed="false"><b aria-hidden="true">◯</b><span>Óvalo</span></button>
+        <button type="button" class="drawing-tool" data-tool="triangle" aria-pressed="false"><b aria-hidden="true">△</b><span>Triángulo</span></button>
+        <button type="button" class="drawing-tool" data-tool="star" aria-pressed="false"><b aria-hidden="true">☆</b><span>Estrella</span></button>
+        <button type="button" class="drawing-tool" data-tool="heart" aria-pressed="false"><b aria-hidden="true">♡</b><span>Corazón</span></button>
+        <button type="button" class="drawing-tool" data-tool="arrow" aria-pressed="false"><b aria-hidden="true">➜</b><span>Flecha</span></button>
+      </div></div>
+      <div class="drawing-ribbon-group drawing-colors"><p class="drawing-group-label">Color y grosor</p><div class="drawing-options"><label>Color <input id="drawing-color" type="color" value="#b46b88" aria-label="Elegir color"></label><div class="drawing-swatches" aria-label="Colores rápidos"><button type="button" data-color="#222222" aria-label="Negro" style="--swatch:#222222"></button><button type="button" data-color="#ffffff" aria-label="Blanco" style="--swatch:#ffffff"></button><button type="button" data-color="#b46b88" aria-label="Rosa" style="--swatch:#b46b88"></button><button type="button" data-color="#e05569" aria-label="Rojo" style="--swatch:#e05569"></button><button type="button" data-color="#f0a450" aria-label="Naranja" style="--swatch:#f0a450"></button><button type="button" data-color="#efd064" aria-label="Amarillo" style="--swatch:#efd064"></button><button type="button" data-color="#7ea875" aria-label="Verde" style="--swatch:#7ea875"></button><button type="button" data-color="#6d9fca" aria-label="Azul" style="--swatch:#6d9fca"></button><button type="button" data-color="#a388c2" aria-label="Morado" style="--swatch:#a388c2"></button></div><label class="drawing-size">Grosor <input id="drawing-size" type="range" min="1" max="80" value="5"><output id="drawing-size-value">5</output></label><label class="drawing-fill"><input id="drawing-filled" type="checkbox"> Rellenar formas</label><label class="drawing-text-option" id="drawing-text-option" hidden>Texto <input type="text" id="drawing-text" maxlength="100" placeholder="Escribe aquí"></label></div></div>
+      <div class="drawing-ribbon-group drawing-actions-group"><p class="drawing-group-label">Edición</p><div class="drawing-actions"><button type="button" id="drawing-undo" disabled>↶ Deshacer</button><button type="button" id="drawing-redo" disabled>↷ Rehacer</button><button type="button" id="drawing-clear">Limpiar</button><button type="button" id="drawing-upload-open">Añadir imagen</button><input id="drawing-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button type="button" id="drawing-export">Descargar PNG</button></div></div>
     </div>
+    <div class="drawing-canvas-heading"><span id="drawing-hint">Elige una herramienta y comienza a dibujar.</span><div class="drawing-zoom"><button type="button" id="drawing-zoom-out" aria-label="Alejar lienzo">−</button><output id="drawing-zoom-value">100%</output><button type="button" id="drawing-zoom-in" aria-label="Acercar lienzo">+</button><button type="button" id="drawing-zoom-reset">Ajustar</button></div></div>
     <div class="drawing-canvas-wrap"><canvas id="drawing-canvas" width="1200" height="800" aria-label="Lienzo para dibujar. Usa el mouse, dedo o lápiz digital.">Tu navegador no admite el lienzo de dibujo.</canvas></div>
-    <div class="drawing-bottom"><span>Dibuja con el dedo, el lápiz digital o el mouse.</span><div><button type="button" id="drawing-new">Nuevo dibujo</button><button type="button" id="drawing-save-copy">Guardar copia</button><button type="button" id="drawing-save">Guardar dibujo</button></div></div>
+    <div class="drawing-bottom"><span>Dibuja con el dedo, el lápiz digital o el mouse.</span><span>Tus dibujos compartidos están más abajo.</span></div>
     <noscript>Activa JavaScript para usar el pizarrón.</noscript>
   </section>
   <section class="drawing-gallery" aria-labelledby="drawing-gallery-title"><h2 id="drawing-gallery-title">Nuestros dibujos</h2><p id="drawing-empty">Todavía no hay dibujos compartidos.</p><button type="button" id="drawing-refresh">Actualizar dibujos</button><div id="drawing-gallery" class="drawing-gallery-grid"></div></section>
