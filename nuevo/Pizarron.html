@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuestro pizarrón</title>
+  <link rel="stylesheet" href="styles.css?v=20261211-entradas">
+  <link rel="stylesheet" href="pizarron.css?v=20261214-compartido">
+  <link rel="icon" type="image/png" href="assets/lily-icon.png">
+  <script defer src="header.js?v=20261210-editorial"></script>
+  <script defer src="pizarron.js?v=20261214-compartido"></script>
+</head>
+<body class="romantic-home drawing-page">
+<div class="floating-hearts" aria-hidden="true"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span><span>♥</span></div>
+<header class="header site-header">
+  <a class="site-brand" href="nuevo.html" aria-label="Lily y Leo, inicio">Lily <em>&amp;</em> Leo <span aria-hidden="true">♥</span></a>
+  <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">☰</button>
+  <nav class="nav-desktop" aria-label="Navegación principal">
+    <a href="nuevo.html">Para mi Lily bonita &lt;3</a><a href="Desde que te conocí.html">Desde que te conocí</a><a href="Qué significas para mi.html">Qué significas para mi</a><a href="Leo.html">Lily y Leo</a><a href="CartaLily.html">Cartita para Lily</a><a href="Cumpleaños.html">Feliz Cumpleaños</a><a href="Collage L y L.html">Nuestro Album</a><a href="MiGraduacion.html">Mi Graduación</a><a href="Memorama.html">Memorama</a><a href="Pizarron.html" class="active" aria-current="page">Pizarrón</a>
+  </nav>
+  <nav id="mobile-menu" class="nav-mobile" aria-label="Navegación móvil">
+    <a href="nuevo.html">Para mi Lily bonita &lt;3</a><a href="Desde que te conocí.html">Desde que te conocí</a><a href="Qué significas para mi.html">Qué significas para mi</a><a href="Leo.html">Lily y Leo</a><a href="CartaLily.html">Cartita para Lily</a><a href="Cumpleaños.html">Feliz Cumpleaños</a><a href="Collage L y L.html">Nuestro Album</a><a href="MiGraduacion.html">Mi Graduación</a><a href="Memorama.html">Memorama</a><a href="Pizarron.html" class="active" aria-current="page">Pizarrón</a>
+  </nav>
+</header>
+<main class="drawing-main">
+  <div class="drawing-heading"><span aria-hidden="true">♡</span><h1>Nuestro pizarrón</h1><p>Un espacio para dibujar juntos.</p></div>
+  <section class="drawing-auth" aria-label="Acceso al pizarrón">
+    <p id="drawing-auth-status" role="status" aria-live="polite">Conectando con el pizarrón…</p>
+    <button id="drawing-login" type="button" hidden>Entrar con Google</button>
+    <button id="drawing-logout" type="button" hidden>Cerrar sesión</button>
+  </section>
+  <div id="drawing-workspace" hidden>
+  <div class="drawing-notice">Tu borrador se guarda en este dispositivo. Pulsa «Guardar dibujo» para compartirlo con Lily y Leo.</div>
+  <section class="drawing-studio" aria-label="Editor de dibujo">
+    <div class="drawing-top"><label for="drawing-title">Nombre del dibujo</label><input id="drawing-title" type="text" maxlength="80" value="Nuestro dibujo"><span id="drawing-status" role="status" aria-live="polite">Preparando el pizarrón…</span></div>
+    <div class="drawing-toolbar" role="toolbar" aria-label="Herramientas de dibujo">
+      <div class="drawing-tool-group" aria-label="Herramientas">
+        <button type="button" class="drawing-tool is-active" data-tool="brush" aria-pressed="true">✎ <span>Lápiz</span></button>
+        <button type="button" class="drawing-tool" data-tool="eraser" aria-pressed="false">◧ <span>Borrador</span></button>
+        <button type="button" class="drawing-tool" data-tool="line" aria-pressed="false">╱ <span>Línea</span></button>
+        <button type="button" class="drawing-tool" data-tool="rectangle" aria-pressed="false">□ <span>Rectángulo</span></button>
+        <button type="button" class="drawing-tool" data-tool="ellipse" aria-pressed="false">◯ <span>Óvalo</span></button>
+        <button type="button" class="drawing-tool" data-tool="fill" aria-pressed="false">◩ <span>Rellenar</span></button>
+      </div>
+      <div class="drawing-options"><label>Color <input id="drawing-color" type="color" value="#b46b88"></label><label class="drawing-size">Grosor <input id="drawing-size" type="range" min="1" max="40" value="5"><output id="drawing-size-value">5</output></label><label class="drawing-fill"><input id="drawing-filled" type="checkbox"> Figuras rellenas</label></div>
+      <div class="drawing-actions"><button type="button" id="drawing-undo" disabled>Deshacer</button><button type="button" id="drawing-redo" disabled>Rehacer</button><button type="button" id="drawing-clear">Limpiar</button><button type="button" id="drawing-export">Descargar PNG</button></div>
+    </div>
+    <div class="drawing-canvas-wrap"><canvas id="drawing-canvas" width="1200" height="800" aria-label="Lienzo para dibujar. Usa el mouse, dedo o lápiz digital.">Tu navegador no admite el lienzo de dibujo.</canvas></div>
+    <div class="drawing-bottom"><span>Dibuja con el dedo, el lápiz digital o el mouse.</span><div><button type="button" id="drawing-new">Nuevo dibujo</button><button type="button" id="drawing-save-copy">Guardar copia</button><button type="button" id="drawing-save">Guardar dibujo</button></div></div>
+    <noscript>Activa JavaScript para usar el pizarrón.</noscript>
+  </section>
+  <section class="drawing-gallery" aria-labelledby="drawing-gallery-title"><h2 id="drawing-gallery-title">Nuestros dibujos</h2><p id="drawing-empty">Todavía no hay dibujos compartidos.</p><button type="button" id="drawing-refresh">Actualizar dibujos</button><div id="drawing-gallery" class="drawing-gallery-grid"></div></section>
+  </div>
+</main>
+</body>
+</html>
