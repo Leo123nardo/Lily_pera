@@ -1,0 +1,53 @@
+/* Un espacio cómodo para una carta extensa, sin superponer la fotografía. */
+.anniversary-letter-main {
+  max-width: 1300px;
+  padding-top: clamp(3rem, 6vw, 5rem);
+}
+
+.anniversary-letter-heading {
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.anniversary-letter-composition {
+  width: min(100%, 1180px);
+  padding: 0;
+}
+
+.anniversary-letter-paper {
+  min-height: 0;
+  padding: clamp(2rem, 4vw, 3.5rem);
+  transform: none;
+}
+
+.anniversary-letter-message {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.3rem clamp(2rem, 4vw, 3.5rem);
+}
+
+.anniversary-letter-message p + p {
+  margin-top: 0;
+}
+
+.anniversary-letter-photo {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: min(45%, 190px);
+  margin: 2rem auto 0;
+  transform: rotate(3deg);
+}
+
+@media (max-width: 850px) {
+  .anniversary-letter-message {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .anniversary-letter-composition { padding: 0; }
+  .anniversary-letter-paper { min-height: 0; padding: 2.3rem 1.5rem; }
+  .anniversary-letter-photo { width: min(55%, 170px); margin: 2rem auto 0; }
+}
