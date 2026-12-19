@@ -2715,13 +2715,15 @@ body.romantic-home iframe { max-width: 100%; }
   font:600 .7rem/1.4 "Segoe UI",sans-serif; letter-spacing:.17em; text-transform:uppercase;
 }
 .anniversary-letter-message {
-  min-height:140px; display:flex; align-items:center; justify-content:center;
+  min-height:140px; display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+  padding:1.5rem 0;
   border-top:1px solid #f1dfe4; border-bottom:1px solid #f1dfe4;
 }
 .anniversary-letter-message p {
-  margin:0; color:#9b7c88; text-align:center;
+  margin:0; color:#9b7c88; text-align:left;
   font:italic 1.05rem/1.8 Georgia,serif;
 }
+.anniversary-letter-message p + p { margin-top:1.3rem; }
 .anniversary-letter-signature { margin-top:2rem; text-align:right; color:#c77993; font:1.7rem/1 Georgia,serif; }
 .anniversary-letter-photo {
   position:absolute; right:0; bottom:0; box-sizing:border-box;
