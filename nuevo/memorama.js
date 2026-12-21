@@ -5,7 +5,9 @@
     'Leo.html', 'CartaLily.html', 'Cumpleaños.html',
     'Collage L y L.html', 'MiGraduacion.html'
   ];
-  const pairCount = 8;
+  const pairCount = 12;
+  // Capturas de juegos del collage de Lily y Leo.
+  const excludedPhoto = /\/assets\/(?:r[1-9]|U[1-5]|Perro)\.jpeg$/;
   const board = document.getElementById('game-board');
   const movesLabel = document.getElementById('game-moves');
   const timeLabel = document.getElementById('game-time');
@@ -26,7 +28,9 @@
     for (const page of pages) {
       const documentPage = new DOMParser().parseFromString(page.html, 'text/html');
       for (const image of documentPage.querySelectorAll('img[src]')) {
-        const src = new URL(image.getAttribute('src'), page.url).href;
+        const url = new URL(image.getAttribute('src'), page.url);
+        if (excludedPhoto.test(url.pathname)) continue;
+        const src = url.href;
         const left = image.classList.contains('album-rotada-izquierda') || image.closest('.oriented-photo.turn-left');
         const right = image.classList.contains('album-rotada-derecha') || image.closest('.oriented-photo.turn-right, .letter-photo-horizontal');
         const orientation = left ? 'left' : right ? 'right' : '';
