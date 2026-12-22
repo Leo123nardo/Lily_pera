@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
+ctx.scale(2,2);
 const bg=new Image();
 bg.src='bosque.png';
 const sections=[
@@ -159,8 +160,8 @@ function openBook(levelsView){
    tile.disabled=!available;
    label.textContent=name;
    const portrait=document.createElement('canvas');
-   portrait.width=42;portrait.height=36;
-   wolf(i===0?17:24,35,i===0?-1:1,i===0,portrait.getContext('2d'),true);
+   portrait.width=168;portrait.height=144;
+   drawSticker(portrait,i);
    tile.append(portrait);
   }else if(levelsView){
    tile.disabled=!available;
@@ -352,137 +353,67 @@ function heart(x,y,on=true,shine=false){
  }
 }
 // Capas de píxeles compartidas. El origen está entre las patas.
-const fur={
- o:'#301d38',d:'#ba6958',s:'#e5996d',c:'#ffca89',h:'#ffe3ab',
- w:'#fff9e6',m:'#f4ceb3',p:'#ff888d',r:'#d92d61',b:'#ff5683',a:'#ffadbf',i:'#ffffff'
-};
-const grey={...fur,d:'#433452',s:'#60506d',c:'#817994',h:'#ada7bf',m:'#d8c5d3'};
-const head=[
- '...oo.............oo...',
- '..ohho...........ocho..',
- '..ohcho...ooo...ochco..',
- '..ocpchooohhhooochpco..',
- '..ocapchhhhhhchhcpaco..',
- '..osppccchhhcccccppso..',
- '..osdscchccccccccsdso..',
- '..occccccccccccccccco..',
- '.ohccccwwccccccwwcccho.',
- '.occccwwwwccccwwwwccco.',
- '.osccwwwwwwccwwwwwwcso.',
- 'oosccwwwwwwwwwwwwwwcco.',
- 'ohsccwwwwwwwwwwwwwwwco.',
- '.occcwpppwwwwwwwwpppwo.',
- 'osccwwpppwwwooowwpppwo.',
- '.oswwwwwwwwwwowwwwwwwo.',
- '..omwwwwwwowwwwwowwwo..',
- '...oomwwwwwooooowwmo...',
- '.....ooommmmmmmmmoo....',
- '........ooooooooo......'
+// Rectángulos de cada pose, en píxeles del archivo original.
+const seated=[
+ [[59,36,505,550],[718,36,482,550]],
+ [[59,652,490,556],[718,655,446,548]]
 ];
-const plume=[
- '.ooooo.........',
- 'owwwwwooo......',
- 'omwwwwhwcoo....',
- '.omwmwhhhcco...',
- '..ommhchhccco..',
- '..owhccccccsco.',
- '...omcccccscsso',
- '....ossccscssso',
- '.....oodssssdo.',
- '.......oooooo..'
+const strides=[
+ [[30,84,566,450],[656,84,538,472]],
+ [[29,684,571,492],[656,684,540,501]]
 ];
-const torso=[
- '.....ooooooo......',
- '...oohhhccccooo...',
- '..ohhccccccwwmwo..',
- '.ohccccccswwwwwo..',
- 'ohccchccssmwwwwwo.',
- 'occccccscsmwwwwmo.',
- 'oscccccssssmwwmo..',
- '.oscccsssssmwmo...',
- '..oodssddssmmo....',
- '....ooooooooo.....'
-];
-const paw=['oscco','occho','omwwo','owwwwo','.oooo.'];
-const bow=['.ooo....ooo.','orabo..obaoo','oabrroorbabo','obbrabbrrbbo','orbrrbbrrbro','orboorrrobro','.oo.ororo.o.','...oro.oro..'];
-const lens=['..ooooo..','.o.....o.','o.i.....o','o.......o','o.......o','o.......o','.o.....o.','..ooooo..'];
-const black={...fur,o:'#110f1b',s:'#1b1925',c:'#272631',h:'#464452',d:'#17141e',m:'#b89b8a',w:'#fff0d4'};
-const ear=['..oooo....','.ohhcco...','ohpppcco..','ocpaappco.','ocpappcco.','ocpppccco.','.occccco..','..oscco...','...ooo....'];
-const curl=['....ooo','...ohoo','..oco..','..oco..','..oso..','...oco.','....oco','.....oo'];
-const hoodie=['.....ooooooooooo..','...oowwwwwwwwwwwo.','..owwwwwwwwwwwwwo.','.ooooooooooooooooo.','owwwwwwwwwwwwwwwwo','owwwwwwwwwwwwwwwwo','oooooooooooooooooo','.owwwwwwwwwwwwwwo.','..oooooooooooooo..','...owwwwwwwwwwo...'];
-function paintCover(){
- const cover=$('cover').getContext('2d');
- cover.clearRect(0,0,82,82);
- cover.fillStyle='#49304b';cover.fillRect(0,72,82,10);
- for(let i=0;i<82;i+=3){
-  cover.fillStyle='#6b992d';cover.fillRect(i,72,3,4+i%5);
-  cover.fillStyle='#d6eb60';cover.fillRect(i,72,3,1+i%3);
- }
- wolf(27,72,1,false,cover);
- wolf(55,72,-1,true,cover);
- cover.fillStyle='#ed3566';
- ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,j)=>[...row].forEach((bit,i)=>{
-  if(bit==='1')cover.fillRect(34+i*2,21+j*2,2,2);
- }));
+const friends=new Image(),running=new Image();
+friends.onload=()=>{paintCover();if($('book').open)drawStickers()};
+friends.src='bosque-amigos.png';
+running.src='bosque-carrera.png';
+
+function pose(context,sheet,frame,center,feet,height){
+ if(!sheet.naturalWidth)return;
+ const width=height*frame[2]/frame[3];
+ context.drawImage(sheet,...frame,center-width/2,feet-height,width,height);
 }
-function wolf(X,Y,dir,leo=false,target=ctx,skin=equipped[leo?0:1]){
- const ctx=target;
- const dog=leo&&skin,striped=!leo&&skin;
- const c=dog?black:leo?grey:fur;
- const rect=(a,b,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(a),Math.round(b),w,h)};
- const together=['hug','end','win'].includes(state);
- const air=!leo&&!ground;
- const run=!leo&&ground&&state==='play'&&[...held.values()].some(k=>k!=='jump');
- const time=t+(leo?58:0);
- const phase=Math.floor(time/5)%4;
- const lift=air?-2:run?-(phase%2):0;
- const bob=lift+(run||air?0:Math.round(Math.sin(time/17)));
- const reach=air?(v<0?4:2):run?[3,0,-2,0][phase]:0;
- const blink=together||time%205<7;
- const paint=(rows,a,b)=>rows.forEach((row,j)=>[...row].forEach((k,i)=>{
-  if(c[k])rect(a+i,b+j,1,1,c[k]);
+function drawSticker(canvas,i){
+ const g=canvas.getContext('2d');
+ g.clearRect(0,0,168,144);
+ pose(g,friends,seated[1][i===0?1:0],84,142,140);
+}
+function drawStickers(){
+ document.querySelectorAll('.skin canvas').forEach(drawSticker);
+}
+function paintCover(){
+ const g=$('cover').getContext('2d');
+ g.clearRect(0,0,410,410);
+ g.fillStyle='#49304b';g.fillRect(0,360,410,50);
+ for(let i=0;i<410;i+=10){
+  g.fillStyle='#6b992d';g.fillRect(i,360,10,21+i%17);
+  g.fillStyle='#d6eb60';g.fillRect(i,360,10,8+i%9);
+ }
+ pose(g,friends,seated[+equipped[1]][0],107,361,214);
+ pose(g,friends,seated[+equipped[0]][1],300,361,214);
+ g.save();g.scale(4,4);
+ gem.forEach((row,j)=>[...row].forEach((k,i)=>{
+  if(ruby[k]){g.fillStyle=ruby[k];g.fillRect(43+i,19+j,1,1)}
  }));
+ g.restore();
+}
+function wolf(X,Y,dir,leo=false){
+ const skin=+equipped[leo?0:1];
+ const hurt=!leo&&state==='hurt';
+ const moving=!leo&&state==='play'&&(!ground||[...held.values()].some(k=>k==='left'||k==='right'));
+ const jump=moving&&!ground;
+ const stride=jump?Number(v>1):Math.floor(t/6)%2;
+ const bob=reduced?.matches?0:Math.sin((t+(leo?29:0))/18)*.6;
  ctx.save();
- ctx.translate(Math.round(X)+(together?(leo?0:-1):0),Math.round(Y));ctx.scale(dir,1);
- if(!air){
-  rect(-12,-2,22,3,'#31143255');
-  rect(-8,-1,15,1,'#31143266');
- }
- const sway=air?(v<0?4:-3):Math.round(3*Math.sin(time/(run?4:10)));
- if(dog)paint(curl,-17,-12);
- else plume.forEach((row,j)=>[...row].forEach((k,i)=>{
-  if(c[k])rect(i-24,j-17+lift+sway*(14-i)/14,1,1,c[k]);
- }));
- // Patas lejanas, lomo y patas delanteras.
- paint(paw,-8+reach,-5+lift);paint(paw,2-reach,-5+lift);
- paint(striped?hoodie:torso,-12,-12+lift);
- paint(paw,-11-reach,-5+(air?-3:run&&phase===1?-2:0));
- if(air&&v<0)paint(["ooccoo","occhwo","omwwwo",".oooo."],3,-10);
- else paint(paw,1+reach,-5+(run&&phase===3?-2:0));
- if(striped){
-  paint(['owwwwwwo','ommmmmmo','.oooooo.'],-8,-14+lift);
-  if(!air)paint(['oooooo','owwwwo','oooooo','owwwwo'],1+reach,-7+lift);
- }
- if(dog)paint(['rrrrrrrrrr','..rbbbbbr.','...rrbbr..','....rrr...','.....r....'],-5,-11);
- ctx.translate(-9,-29+bob);
- if(dog){
-  paint(ear,-2,-3);
-  ctx.save();ctx.translate(25,0);ctx.scale(-1,1);paint(ear,0,-4);ctx.restore();
-  paint(head.slice(5),0,5);
-  paint(['....ooooooooooooooo....','...occhhccchhhhhccco...','...occccccccccccccco...','...occccccccccccccco...'],0,2);
- }else paint(head,0,0);
- for(const eye of [8,18]){
-  if(!leo&&state==='hurt')paint(eye===8?['oo.','..o','oo.']:['.oo','o..','.oo'],eye-1,10);
-  else if(blink)paint(['.oo.','o..o'],eye-2,leo||striped?10:11);
-  else paint(['ooo','oio','ooo','odo'],eye-1,leo||striped?9:10);
- }
- if(leo||striped){
-  paint(lens,3,6);paint(lens,14,6);
-  rect(11,10,4,1,ink);rect(1,10,4,1,ink);
- }
- if(!leo){
-  paint(bow,-3,1);
-  if(!blink&&state!=='hurt'){rect(6,10,1,1,ink);rect(20,10,1,1,ink)}
+ ctx.translate(Math.round(X),Math.round(Y));
+ if(!hurt&&(leo||ground))rect(-11,-2,22,3,'#31143255');
+ if(hurt)ctx.rotate(recoil*.3);
+ if(moving&&running.naturalWidth){
+  ctx.scale(dir,1);
+  pose(ctx,running,strides[skin][stride],-4,stride?0:-1,30);
+ }else{
+  const close=['hug','end','win'].includes(state);
+  const offset=leo?(skin?1:2):-3;
+  pose(ctx,friends,seated[skin][+leo],offset+(close?(leo?-1:1):0),0,34+bob);
  }
  ctx.restore();
 }
