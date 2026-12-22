@@ -138,20 +138,102 @@ function heart(x,y,on=true){
  sprite(['.oo.oo.','owrorro','orrrrro','.orpro.','..oro..','...o...'],
  {o:ink,w:'#fff',r:on?'#ff416b':'#937389',p:'#ff95ac'},x-7,y-6);
 }
+// Capas de píxeles compartidas. El origen está entre las patas.
+const fur={
+ o:'#301d38',d:'#ba6958',s:'#e5996d',c:'#ffca89',h:'#ffe3ab',
+ w:'#fff9e6',m:'#f4ceb3',p:'#ff888d',r:'#d92d61',b:'#ff5683',a:'#ffadbf',i:'#ffffff'
+};
+const grey={...fur,d:'#433452',s:'#60506d',c:'#817994',h:'#ada7bf',m:'#d8c5d3'};
+const head=[
+ '...oo.............oo...',
+ '..ohho...........ocho..',
+ '..ohcho...ooo...ochco..',
+ '..ocpchooohhhooochpco..',
+ '..ocapchhhhhhchhcpaco..',
+ '..osppccchhhcccccppso..',
+ '..osdscchccccccccsdso..',
+ '..occccccccccccccccco..',
+ '.ohccccwwccccccwwcccho.',
+ '.occccwwwwccccwwwwccco.',
+ '.osccwwwwwwccwwwwwwcso.',
+ 'oosccwwwwwwwwwwwwwwcco.',
+ 'ohsccwwwwwwwwwwwwwwwco.',
+ '.occcwpppwwwwwwwwpppwo.',
+ 'osccwwpppwwwooowwpppwo.',
+ '.oswwwwwwwwwwowwwwwwwo.',
+ '..omwwwwwwwowwwwwowwo..',
+ '...oomwwwwwwooooowmo...',
+ '.....ooommmmmmmmmoo....',
+ '........ooooooooo......'
+];
+const plume=[
+ '.ooooo.........',
+ 'owwwwwooo......',
+ 'omwwwwhwcoo....',
+ '.omwmwhhhcco...',
+ '..ommhchhccco..',
+ '..owhccccccsco.',
+ '...omcccccscsso',
+ '....ossccscssso',
+ '.....oodssssdo.',
+ '.......oooooo..'
+];
+const torso=[
+ '.....ooooooo......',
+ '...oohhhccccooo...',
+ '..ohhccccccwwmwo..',
+ '.ohccccccswwwwwo..',
+ 'ohccchccssmwwwwwo.',
+ 'occccccscsmwwwwmo.',
+ 'oscccccssssmwwmo..',
+ '.oscccsssssmwmo...',
+ '..oodssddssmmo....',
+ '....ooooooooo.....'
+];
+const paw=['oscco','occho','omwwo','owwwwo','.oooo.'];
+const bow=['.ooo....ooo.','orabo..obaoo','oabrroorbabo','obbrabbrrbbo','orbrrbbrrbro','orboorrrobro','.oo.ororo.o.','...oro.oro..'];
+const lens=['..ooooo..','.o.....o.','o.i.....o','o.......o','o.......o','o.......o','.o.....o.','..ooooo..'];
 function wolf(X,Y,dir,leo=false){
- ctx.save();ctx.translate(Math.round(X),Math.round(Y));ctx.scale(dir,1);
- const coat=leo?'#716381':'#fff1d3';
- const colors={o:ink,c:coat,p:'#ff97a7',w:'#fffaf1',s:leo?'#50405e':'#edbc97',r:'#ec356e'};
- const step=!leo&&ground&&held.size&&state==='play'?Math.floor(t/6)%2:0;
- const bob=step+Math.round(Math.sin(t/17));
- sprite(['oo.....','owoo...','owwco..','.occoo.','..ossso','...ooo.'],colors,-23,-15+bob);
- sprite(['..ooooo..','.occccwo.','occccwwwo','occsswwwo','.ooooooo.'],colors,-13,-14+bob);
- for(const a of [-10,0]){rect(a+(a?step:-step)*3,-7,6,7,ink);rect(a+1+(a?step:-step)*3,-6,4,4,coat)}
- sprite(['.o......o..','.oo....oo..','.opo..opo..','.oppooppo..','.occcccco..','occcccccco.','occoccccoo','ocpwwwpwwoo','.owwwwowwo.','..owwwwwo..','...ooooo...'],colors,-10,-32+bob);
+ const c=leo?grey:fur;
+ const together=['hug','end','win'].includes(state);
+ const air=!leo&&!ground;
+ const run=!leo&&ground&&state==='play'&&[...held.values()].some(k=>k!=='jump');
+ const time=t+(leo?58:0);
+ const phase=Math.floor(time/5)%4;
+ const lift=air?-2:run?-(phase%2):0;
+ const bob=lift+(run||air?0:Math.round(Math.sin(time/17)));
+ const reach=air?(v<0?4:2):run?[3,0,-2,0][phase]:0;
+ const blink=together||time%205<7;
+ const paint=(rows,a,b)=>sprite(rows,c,a,b,1);
+ ctx.save();
+ ctx.translate(Math.round(X)+(together?(leo?0:-1):0),Math.round(Y));ctx.scale(dir,1);
+ if(!air){
+  rect(-12,-2,22,3,'#31143255');
+  rect(-8,-1,15,1,'#31143266');
+ }
+ const sway=air?(v<0?4:-3):Math.round(3*Math.sin(time/(run?4:10)));
+ plume.forEach((row,j)=>[...row].forEach((k,i)=>{
+  if(c[k])rect(i-24,j-17+lift+sway*(14-i)/14,1,1,c[k]);
+ }));
+ // Patas lejanas, lomo y patas delanteras.
+ paint(paw,-8+reach,-5+lift);paint(paw,2-reach,-5+lift);
+ paint(torso,-12,-12+lift);
+ paint(paw,-11-reach,-5+(air?-3:run&&phase===1?-2:0));
+ if(air&&v<0)paint(["ooccoo","occhwo","omwwwo",".oooo."],3,-10);
+ else paint(paw,1+reach,-5+(run&&phase===3?-2:0));
+ ctx.translate(-9,-29+bob);
+ paint(head,0,0);
+ for(const eye of [8,18]){
+  if(blink)paint(['.oo.','o..o'],eye-2,leo?10:11);
+  else paint(['ooo','oio','ooo','odo'],eye-1,leo?9:10);
+ }
  if(leo){
- for(const a of [-7,4]){ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.strokeRect(a,-22+bob,8,7)}
- rect(1,-20+bob,3,2,ink);
- }else sprite(['ro.or','rprpr','rr.rr'],colors,-12,-29+bob);
+  paint(lens,3,6);paint(lens,14,6);
+  rect(11,10,4,1,ink);rect(1,10,4,1,ink);
+ }else{
+  paint(bow,-3,1);
+  if(!blink){rect(6,10,1,1,ink);rect(20,10,1,1,ink)}
+ }
  ctx.restore();
 }
 function terrain([a,b,w],i){
