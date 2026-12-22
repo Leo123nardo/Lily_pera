@@ -66,7 +66,7 @@ section{container-type:inline-size}
  background:#fff9e9;transform:rotate(-9deg);box-shadow:0 4px 8px #74381955;
  font:italic bold 2.6cqw Georgia;
 }
-#portrait img{width:100%;display:block;margin-bottom:4%}
+#portrait canvas{background:url(bosque.png) center/cover;box-shadow:none;width:100%;display:block;margin-bottom:4%}
 #portrait:before{
  content:"";position:absolute;left:28%;top:-3%;width:44%;height:10%;transform:rotate(5deg);
  background:repeating-linear-gradient(90deg,#f15b8166 0 5px,transparent 5px 10px),
@@ -132,17 +132,28 @@ section{container-type:inline-size}
  @keyframes pageIn{from{opacity:0;transform:perspective(900px) rotateY(-12deg)}}
  @keyframes stamp{from{scale:.65;opacity:0}70%{scale:1.06}}
 }
+
+.tile.skin{gap:.1cqw;rotate:0;opacity:1;font-size:1.43cqw}
+.skin canvas{width:6.7cqw;box-shadow:none}
+.skin:disabled canvas{filter:grayscale(.9)}
+.skin.open span:last-child{background:#913353;color:white;border-radius:10px;padding:.2em .75em}
+.skin[aria-pressed=true]{border-color:#ab2451;background:#ffd9d7}
+@media(max-width:600px) and (orientation:portrait){
+ .tile.skin{font-size:3.2vw}
+ .skin canvas{width:12vw}
+ .skin span:last-child{font-size:3vw}
+}
 </style>
 <main>
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
 <section>
 <canvas width="480" height="270" aria-label="Ayuda a Lily a llegar a Leo saltando de plataforma en plataforma"></canvas>
-<span hidden id="notice" role="status"></span><div id="panel" aria-live="polite"><div id="portrait"><img src="retrato.png" alt="Lily y Leo entre cerezos">Lily &amp; Leo ♡</div><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 90 corazones<br>Pisa orugas y hongos. Esquiva abejas y arañas.</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button>
+<span hidden id="notice" role="status"></span><div id="panel" aria-live="polite"><div id="portrait"><canvas id="cover" width="82" height="82" aria-label="Lily y Leo entre cerezos"></canvas>Lily &amp; Leo ♡</div><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 90 corazones<br>Pisa orugas y hongos. Esquiva abejas y arañas.</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button>
 <button id="home">Menú principal</button>
 <div id="links"><button id="map">Niveles</button><button id="collection">Coleccionables</button></div></div>
 <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle"></h2><div id="summary"></div><div id="tiles"></div><span id="storage"></span><button id="closeBook">Volver</button></dialog>
 </section>
 <footer><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><small>← → o A D para moverte · Espacio para saltar · Esc para pausar</small><button id="jump">Saltar ↑</button></footer>
 </main>
-<script src="bosque.js?v=16"></script>
+<script src="bosque.js?v=18"></script>
 </html>

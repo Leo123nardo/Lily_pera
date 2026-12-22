@@ -103,6 +103,9 @@ const held=new Map();
 let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,score,t=0,wait;
 // Los nombres se pueden completar sin cambiar las claves del progreso.
 const gifts=Array.from({length:10},(_,i)=>({cost:(i+1)*9,name:''}));
+gifts[0].name='Leo Chihuahua';
+gifts[1].name='Lily Rayitas';
+const equipped=[false,false];
 const storageKey='bosque-corazones-v1';
 const collected=new Set();
 let unlocked=0,localOnly=false;
@@ -111,10 +114,11 @@ try{
  if(Array.isArray(saved.ids))for(const id of saved.ids){
   if(Number.isInteger(id)&&id>=0&&id<90)collected.add(id);
  }
+ equipped.forEach((_,i)=>{equipped[i]=saved.equipped?.[i]===true&&collected.size>=gifts[i].cost});
  if(Number.isInteger(saved.level))unlocked=Math.max(0,Math.min(9,saved.level));
 }catch{localOnly=true}
 function saveProgress(){
- try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked,equipped}))}
  catch{localOnly=true}
 }
 function collect(id){
@@ -122,7 +126,7 @@ function collect(id){
  collected.add(id);saveProgress();
  const index=gifts.findIndex(g=>g.cost===collected.size);
  if(index>=0){
-  $('notice').textContent='¡Regalo '+(index+1)+' desbloqueado!';
+  $('notice').textContent=gifts[index].name?'¡'+gifts[index].name+' disponible!':'¡Regalo '+(index+1)+' desbloqueado!';
   $('notice').hidden=false;
   clearTimeout(collect.timeout);
   collect.timeout=setTimeout(()=>{$('notice').hidden=true},2000);
@@ -144,12 +148,21 @@ function openBook(levelsView){
  $('storage').textContent=localOnly?'Progreso disponible solo en esta sesión.':'Progreso guardado en este navegador.';
  grid.replaceChildren();
  gifts.forEach(({cost,name},i)=>{
-  const tile=document.createElement(levelsView?'button':'div');
+  const skin=!levelsView&&i<2;
+  const tile=document.createElement(levelsView||skin?'button':'div');
   const available=levelsView?i<=unlocked:collected.size>=cost;
   tile.className='tile'+(available?' open':'');
   const label=document.createElement('span');
   label.textContent=levelsView?'Nivel '+(i+1):available?name||'Regalo '+(i+1):'¿?';
-  if(levelsView){
+  if(skin){
+   tile.className+=' skin';
+   tile.disabled=!available;
+   label.textContent=name;
+   const portrait=document.createElement('canvas');
+   portrait.width=42;portrait.height=36;
+   wolf(i===0?17:24,35,i===0?-1:1,i===0,portrait.getContext('2d'),true);
+   tile.append(portrait);
+  }else if(levelsView){
    tile.disabled=!available;
    tile.onclick=()=>{book.close();choose(i)};
   }else{
@@ -158,6 +171,17 @@ function openBook(levelsView){
   }
   const detail=document.createElement('span');
   detail.textContent=levelsView?available?countLevel(i)+' / 9 ♥':'Bloqueado':available?'Desbloqueado':cost+' ♥';
+  if(skin&&available){
+   const sync=()=>{
+    detail.textContent=equipped[i]?'Desequipar':'Equipar';
+    tile.setAttribute('aria-pressed',String(equipped[i]));
+   };
+   tile.onclick=()=>{
+    equipped[i]=!equipped[i];sync();saveProgress();paintCover();
+    if(localOnly)$('storage').textContent='Progreso disponible solo en esta sesión.';
+   };
+   sync();
+  }
   tile.append(label,detail);grid.append(tile);
  });
  book.showModal();
@@ -167,6 +191,7 @@ $('map').onclick=()=>openBook(true);
 $('closeBook').onclick=()=>$('book').close();
 $('home').onclick=()=>menu();
 function menu(){
+ paintCover();
  mode('ready','Bosque de corazones','♥ '+collected.size+' / 90 · Lily & Leo',unlocked?'Continuar · Nivel '+(unlocked+1):'Jugar');
 }
 function spawn(){
@@ -381,8 +406,30 @@ const torso=[
 const paw=['oscco','occho','omwwo','owwwwo','.oooo.'];
 const bow=['.ooo....ooo.','orabo..obaoo','oabrroorbabo','obbrabbrrbbo','orbrrbbrrbro','orboorrrobro','.oo.ororo.o.','...oro.oro..'];
 const lens=['..ooooo..','.o.....o.','o.i.....o','o.......o','o.......o','o.......o','.o.....o.','..ooooo..'];
-function wolf(X,Y,dir,leo=false){
- const c=leo?grey:fur;
+const black={...fur,o:'#110f1b',s:'#1b1925',c:'#272631',h:'#464452',d:'#17141e',m:'#b89b8a',w:'#fff0d4'};
+const ear=['..oooo....','.ohhcco...','ohpppcco..','ocpaappco.','ocpappcco.','ocpppccco.','.occccco..','..oscco...','...ooo....'];
+const curl=['....ooo','...ohoo','..oco..','..oco..','..oso..','...oco.','....oco','.....oo'];
+const hoodie=['.....ooooooooooo..','...oowwwwwwwwwwwo.','..owwwwwwwwwwwwwo.','.ooooooooooooooooo.','owwwwwwwwwwwwwwwwo','owwwwwwwwwwwwwwwwo','oooooooooooooooooo','.owwwwwwwwwwwwwwo.','..oooooooooooooo..','...owwwwwwwwwwo...'];
+function paintCover(){
+ const cover=$('cover').getContext('2d');
+ cover.clearRect(0,0,82,82);
+ cover.fillStyle='#49304b';cover.fillRect(0,72,82,10);
+ for(let i=0;i<82;i+=3){
+  cover.fillStyle='#6b992d';cover.fillRect(i,72,3,4+i%5);
+  cover.fillStyle='#d6eb60';cover.fillRect(i,72,3,1+i%3);
+ }
+ wolf(27,72,1,false,cover);
+ wolf(55,72,-1,true,cover);
+ cover.fillStyle='#ed3566';
+ ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,j)=>[...row].forEach((bit,i)=>{
+  if(bit==='1')cover.fillRect(34+i*2,21+j*2,2,2);
+ }));
+}
+function wolf(X,Y,dir,leo=false,target=ctx,skin=equipped[leo?0:1]){
+ const ctx=target;
+ const dog=leo&&skin,striped=!leo&&skin;
+ const c=dog?black:leo?grey:fur;
+ const rect=(a,b,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(a),Math.round(b),w,h)};
  const together=['hug','end','win'].includes(state);
  const air=!leo&&!ground;
  const run=!leo&&ground&&state==='play'&&[...held.values()].some(k=>k!=='jump');
@@ -392,7 +439,9 @@ function wolf(X,Y,dir,leo=false){
  const bob=lift+(run||air?0:Math.round(Math.sin(time/17)));
  const reach=air?(v<0?4:2):run?[3,0,-2,0][phase]:0;
  const blink=together||time%205<7;
- const paint=(rows,a,b)=>sprite(rows,c,a,b,1);
+ const paint=(rows,a,b)=>rows.forEach((row,j)=>[...row].forEach((k,i)=>{
+  if(c[k])rect(a+i,b+j,1,1,c[k]);
+ }));
  ctx.save();
  ctx.translate(Math.round(X)+(together?(leo?0:-1):0),Math.round(Y));ctx.scale(dir,1);
  if(!air){
@@ -400,26 +449,38 @@ function wolf(X,Y,dir,leo=false){
   rect(-8,-1,15,1,'#31143266');
  }
  const sway=air?(v<0?4:-3):Math.round(3*Math.sin(time/(run?4:10)));
- plume.forEach((row,j)=>[...row].forEach((k,i)=>{
+ if(dog)paint(curl,-17,-12);
+ else plume.forEach((row,j)=>[...row].forEach((k,i)=>{
   if(c[k])rect(i-24,j-17+lift+sway*(14-i)/14,1,1,c[k]);
  }));
  // Patas lejanas, lomo y patas delanteras.
  paint(paw,-8+reach,-5+lift);paint(paw,2-reach,-5+lift);
- paint(torso,-12,-12+lift);
+ paint(striped?hoodie:torso,-12,-12+lift);
  paint(paw,-11-reach,-5+(air?-3:run&&phase===1?-2:0));
  if(air&&v<0)paint(["ooccoo","occhwo","omwwwo",".oooo."],3,-10);
  else paint(paw,1+reach,-5+(run&&phase===3?-2:0));
+ if(striped){
+  paint(['owwwwwwo','ommmmmmo','.oooooo.'],-8,-14+lift);
+  if(!air)paint(['oooooo','owwwwo','oooooo','owwwwo'],1+reach,-7+lift);
+ }
+ if(dog)paint(['rrrrrrrrrr','..rbbbbbr.','...rrbbr..','....rrr...','.....r....'],-5,-11);
  ctx.translate(-9,-29+bob);
- paint(head,0,0);
+ if(dog){
+  paint(ear,-2,-3);
+  ctx.save();ctx.translate(25,0);ctx.scale(-1,1);paint(ear,0,-4);ctx.restore();
+  paint(head.slice(5),0,5);
+  paint(['....ooooooooooooooo....','...occhhccchhhhhccco...','...occccccccccccccco...','...occccccccccccccco...'],0,2);
+ }else paint(head,0,0);
  for(const eye of [8,18]){
   if(!leo&&state==='hurt')paint(eye===8?['oo.','..o','oo.']:['.oo','o..','.oo'],eye-1,10);
-  else if(blink)paint(['.oo.','o..o'],eye-2,leo?10:11);
-  else paint(['ooo','oio','ooo','odo'],eye-1,leo?9:10);
+  else if(blink)paint(['.oo.','o..o'],eye-2,leo||striped?10:11);
+  else paint(['ooo','oio','ooo','odo'],eye-1,leo||striped?9:10);
  }
- if(leo){
+ if(leo||striped){
   paint(lens,3,6);paint(lens,14,6);
   rect(11,10,4,1,ink);rect(1,10,4,1,ink);
- }else{
+ }
+ if(!leo){
   paint(bow,-3,1);
   if(!blink&&state!=='hurt'){rect(6,10,1,1,ink);rect(20,10,1,1,ink)}
  }
