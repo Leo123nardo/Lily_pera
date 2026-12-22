@@ -42,34 +42,102 @@ main:has(.lost) footer button{visibility:hidden}
  @keyframes arrive{from{transform:translateY(-8px);opacity:0}}
 }
 #panel{background:linear-gradient(#32183244,#261532bb);align-content:center}
-#panel.ready strong{color:#fff1c9;text-shadow:0 3px #a72a53,0 5px #371934}
+
 #panel button:not(#go){font-size:clamp(13px,2vw,16px);padding:4px 12px}
 #panel.ready #home,#panel:not(.ready) #links,main:has(#panel:not([hidden])) footer,main:has(#panel:not([hidden])) header div{visibility:hidden;pointer-events:none}
 #panel.ready #home,#panel:not(.ready) #links{display:none}
 #links{display:flex;gap:8px}
-#book{background:#321c39;color:#ffeaca;border:3px solid #ffbcaa;box-shadow:0 0 0 5px #532746;max-height:90svh;width:min(720px,94vw);padding:clamp(10px,2vw,24px);border-radius:16px;text-align:center}
-#book::backdrop{background:#160d23cc}
-#book h2{font: bold clamp(21px,4vw,32px) Georgia;margin:6px 0}
-#summary{color:#ffb5ca;font-size:14px}
-#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}
-.tile{display:grid;justify-items:center;align-content:center;gap:6px;padding:12px 2px;background:#25182f;border:1px solid #765273;border-radius:9px;color:#d7b7cc;font:bold 14px system-ui}
-.tile span:last-child{font:12px system-ui}
-.tile.open{background:#61304e;border-color:#ffa8b5;color:#fff3cb}
-.gift{width:32px;height:25px;background:linear-gradient(90deg,#df3967 37%,#ffe196 37% 62%,#df3967 62%);position:relative;margin:12px 0 3px;box-shadow:inset 0 -4px #68235277,0 0 0 2px #26112d}
-.gift:before{content:"";position:absolute;inset:0 -3px auto;height:7px;background:inherit;box-shadow:0 3px #89254e}
-.gift:after{content:"♥";position:absolute;top:-16px;left:0;right:0;color:#ffe196;font:20px monospace}
-.tile:not(.open) .gift{filter:grayscale(1);opacity:.55}
-#storage{display:block;margin:8px;font:12px system-ui}
-#closeBook{font-size:16px;padding:5px 20px}
 #notice{position:absolute;top:12%;left:50%;transform:translateX(-50%);background:#391535;color:#ffe598;padding:6px 12px;border-radius:6px;white-space:nowrap;font-size:14px;pointer-events:none}
 @media(max-width:560px){#tiles{grid-template-columns:repeat(2,1fr)}#panel,#panel.lost{gap:4px}#panel button{min-height:40px}#panel.lost strong{font-size:20px}#panel.lost{grid-template-columns:auto auto}#panel.lost :is(strong,#info,#home){grid-column:1/-1}#panel.lost #go{font-size:13px;padding:4px 10px}}
-@media(max-height:440px){.tile{padding:5px 1px;gap:3px}#tiles{margin:6px 0}#book{padding:6px}#book h2{margin:0}#storage{margin:3px}}
+section{container-type:inline-size}
+#portrait{display:none}
+#panel.ready,#book{
+ background:#ffe7c1 url(diario.png) center/100% 100% no-repeat;
+ color:#772441;text-shadow:none;
+}
+#panel.ready{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ padding:0 15% 2% 52%;gap:1.3cqw;
+}
+#panel.ready strong{font:bold 5.5cqw/.95 Georgia;letter-spacing:-.05em;text-wrap:balance;text-shadow:0 2px #fffbe7}
+.ready #info{font:bold 1.8cqw Georgia;margin-bottom:1cqw}
+.ready #portrait{
+ display:block;position:absolute;left:16%;width:30%;top:16%;padding:1.3%;
+ background:#fff9e9;transform:rotate(-9deg);box-shadow:0 4px 8px #74381955;
+ font:italic bold 2.6cqw Georgia;
+}
+#portrait img{width:100%;display:block;margin-bottom:4%}
+#portrait:before{
+ content:"";position:absolute;left:28%;top:-3%;width:44%;height:10%;transform:rotate(5deg);
+ background:repeating-linear-gradient(90deg,#f15b8166 0 5px,transparent 5px 10px),
+ repeating-linear-gradient(#db436366 0 5px,#fff0db66 5px 10px),#ffc6cdcc;
+}
+.ready #links{display:contents}
+#panel.ready :is(#go,#map,#collection){
+ background:linear-gradient(#e8748d,#b33359);position:relative;border:0;border-radius:0;
+ color:white;text-shadow:0 2px #8e2549;font:bold 2.6cqw Georgia;
+ width:100%;padding:0;min-height:6cqw;opacity:1;
+ clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
+}
+#panel.ready button:after{content:"";position:absolute;inset:8% 7%;border-block:1px dashed #ffddc1}
+#panel.ready button:is(:hover,:focus-visible),.tile.open:is(button:hover,button:focus-visible){filter:brightness(1.18);transform:scale(1.04)}
+#book{
+ width:min(1060px,100vw,177svh);max-width:100vw;max-height:100svh;aspect-ratio:16/9;
+ padding:0;border:0;text-align:center;container-type:inline-size;
+}
+#book[open]{display:flex;flex-direction:column;justify-content:center;gap:1.3cqw}
+#book::backdrop{background:#241129dc}
+#book h2{font:bold 4cqw Georgia;margin:0}
+#summary{font:bold 1.9cqw Georgia}
+#tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.5cqw;margin:1cqw 14%}
+.tile{
+ display:grid;justify-items:center;align-content:center;gap:.45cqw;
+ min-width:0;min-height:12cqw;padding:0;background:#f3ddc8;color:#794659;
+ border:1px dashed #bc866b;outline:3px solid #fff9e8;border-radius:18%;
+ font:bold 1.65cqw Georgia;box-shadow:0 4px 5px #65214355;
+}
+.tile:nth-child(odd){rotate:-3deg}
+.tile:nth-child(even){rotate:3deg}
+.tile.open{background:#fff5de;color:#8c2347}
+.tile span:last-child{font:600 1.35cqw system-ui}
+.gift{position:relative;width:4.4cqw;height:3.6cqw;background:#766077;border-radius:.45cqw;margin:2cqw 0 .35cqw;box-shadow:inset 0 -.6cqw #402e51}
+.gift:before{content:"";position:absolute;bottom:95%;left:13%;width:74%;height:60%;border:.6cqw solid #57445d;border-bottom:0;border-radius:2cqw 2cqw 0 0;box-sizing:border-box}
+.gift:after{content:"♦";font:2.5cqw Georgia;color:#ffe8cd}
+.open .gift{background:linear-gradient(90deg,#ea4568 38%,#ffda81 38% 62%,#ea4568 62%);box-shadow:inset 0 -.5cqw #ae2358}
+.open .gift:before{border:0;background:inherit;bottom:75%;left:-9%;width:118%;height:36%;box-shadow:0 .3cqw #972046}
+.open .gift:after{content:"♥";position:absolute;top:-2.6cqw;left:0;right:0;color:#e3395c}
+.tile:nth-child(3n+2).open .gift{filter:hue-rotate(265deg)}
+.tile:nth-child(3n).open .gift{filter:hue-rotate(165deg)}
+#storage{font:1.5cqw system-ui}
+#closeBook{position:absolute;top:10%;left:15%;background:#822842;border-color:#df9b58;font:bold 2cqw Georgia;padding:0 1cqw;min-height:5cqw;opacity:1}
+@media(max-width:600px) and (orientation:portrait){
+ main:has(.ready) section{min-height:94vw}
+ #panel.ready{gap:2.5vw;padding-left:51%;padding-right:12%}
+ .ready #portrait{top:28%;left:13%;width:33%}
+ #panel.ready strong{font-size:6vw}
+ .ready #info{font-size:3vw}
+ #panel.ready :is(#go,#map,#collection){min-height:44px;font-size:4vw}
+ #book{aspect-ratio:auto;width:100%;padding:14vw 0;max-height:96svh}
+ #book[open]{justify-content:flex-start;gap:2vw}
+ #tiles{grid-template-columns:repeat(2,1fr);gap:3vw 6vw;margin:2vw 15%}
+ .tile{min-height:22vw;font-size:4vw}
+ .tile span:last-child,#storage,#summary{font-size:3vw}
+ #book h2{font-size:6vw}
+ #closeBook{position:static;align-self:center;font-size:16px;min-height:44px;padding:0 20px}
+ .gift{scale:1.6;margin:5vw 0 2vw}
+}
+@media(prefers-reduced-motion:no-preference){
+ #book[open]{animation:pageIn .32s ease-out}
+ .tile.open{animation:stamp .45s ease-out}
+ @keyframes pageIn{from{opacity:0;transform:perspective(900px) rotateY(-12deg)}}
+ @keyframes stamp{from{scale:.65;opacity:0}70%{scale:1.06}}
+}
 </style>
 <main>
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
 <section>
 <canvas width="480" height="270" aria-label="Ayuda a Lily a llegar a Leo saltando de plataforma en plataforma"></canvas>
-<span hidden id="notice" role="status"></span><div id="panel" aria-live="polite"><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 90 corazones<br>Pisa orugas y hongos. Esquiva abejas y arañas.</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button>
+<span hidden id="notice" role="status"></span><div id="panel" aria-live="polite"><div id="portrait"><img src="retrato.png" alt="Lily y Leo entre cerezos">Lily &amp; Leo ♡</div><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 90 corazones<br>Pisa orugas y hongos. Esquiva abejas y arañas.</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button>
 <button id="home">Menú principal</button>
 <div id="links"><button id="map">Niveles</button><button id="collection">Coleccionables</button></div></div>
 <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle"></h2><div id="summary"></div><div id="tiles"></div><span id="storage"></span><button id="closeBook">Volver</button></dialog>
