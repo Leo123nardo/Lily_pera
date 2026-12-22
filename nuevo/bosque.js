@@ -419,17 +419,31 @@ function pose(context,sheet,frame,center,feet,height){
 }
 const simi=new Image();
 const simiFrames=[
- [70,20,390,434],[536,20,428,405],[1040,20,410,420],
- [75,496,387,450],[550,508,424,424],[1056,487,403,468]
+ [54,7,343,420],[479,7,343,420],[882,41,410,377],[1351,40,365,377],
+ [47,442,340,436],[479,446,354,432],[923,446,354,432],[1364,446,354,432]
 ];
+// Cada disfraz ocupa el mismo espacio que la pose original de Lily.
+function lilySkin(){return equipped[3]?2:+equipped[1]}
+function lilyPose(g,skin,action,cx,feet,height){
+ const frames=[seated[0][0],seated[0][0],...strides[0],impactFrames[0],simiFrames[5]];
+ const base=frames[action];
+ const dance=action===5;
+ const custom=skin===2||dance;
+ const sheet=custom?simi:[friends,eyesClosed,running,running,impact][action];
+ if(!sheet.naturalWidth)return;
+ const frame=custom?simiFrames[dance?5+skin:action]:
+  [seated[skin][0],seated[skin][0],...strides[skin],impactFrames[skin]][action];
+ const width=height*base[2]/base[3];
+ g.drawImage(sheet,...frame,cx-width/2,feet-height,width,height);
+}
 simi.onload=()=>{paintCover();drawStickers()};
-simi.src='bosque-simi.png';
+simi.src='bosque-simi.png?v=23';
 function drawSticker(canvas){
  const i=Number(canvas.dataset.reward);
  const g=canvas.getContext('2d');
  g.clearRect(0,0,168,144);
- if(i===3)return pose(g,simi,simiFrames[0],84,142,140);
- pose(g,friends,seated[1][i===0?1:0],84,142,140);
+ if(i===0)pose(g,friends,seated[1][1],84,142,140);
+ else lilyPose(g,i===3?2:1,0,84,142,140);
 }
 function drawStickers(){
  document.querySelectorAll('.skin canvas').forEach(drawSticker);
@@ -443,8 +457,7 @@ function paintCover(){
   g.fillStyle='#6b992d';g.fillRect(i,360,10,21+i%17);
   g.fillStyle='#d6eb60';g.fillRect(i,360,10,8+i%9);
  }
- if(equipped[3]&&simi.naturalWidth)pose(g,simi,simiFrames[0],107,361,214);
- else pose(g,friends,seated[+equipped[1]][0],107,361,214);
+ lilyPose(g,lilySkin(),0,107,361,214);
  pose(g,friends,seated[+equipped[0]][1],300,361,214);
  g.save();g.scale(4,4);
  gem.forEach((row,j)=>[...row].forEach((k,i)=>{
@@ -459,7 +472,7 @@ function danceSimi(){
  ctx.translate(3*Math.cos(beat),-3*bounce);
  ctx.rotate(.16*Math.cos(beat));
  ctx.scale(side,1);
- pose(ctx,simi,simiFrames[5],0,0,35+2*bounce);
+ lilyPose(ctx,lilySkin(),5,0,0,35+2*bounce);
 }
 function wolf(X,Y,dir,leo=false){
  const skin=+equipped[leo?0:1];
@@ -472,37 +485,27 @@ function wolf(X,Y,dir,leo=false){
  ctx.translate(Math.round(X),Math.round(Y));
  if(!hurt&&(leo||ground))rect(-11,-2,22,3,'#31143255');
  if(hurt&&!reduced?.matches)ctx.rotate(recoil*.32*Math.sin(Math.PI*wait/hurtTime));
- if(!leo&&equipped[3]&&simi.naturalWidth){
-  ctx.scale(dir,1);
-  if(hurt)pose(ctx,simi,simiFrames[4],-2,0,36);
-  else if(moving)pose(ctx,simi,simiFrames[1+stride],-4,stride?0:-1,30);
-  else if(state==='play'&&idleTicks>=180&&!reduced?.matches)danceSimi();
-  else{
-   const close=['hug','end','win'].includes(state);
-   const near=state==='hug'&&!reduced?.matches?Math.min(1,(90-wait)/22):1;
-   const smile=close?near>.64:!reduced?.matches&&t%174<8;
-   pose(ctx,simi,simiFrames[smile?3:0],close?4-4*(1-near):-3,close?-3*Math.sin(near*Math.PI):0,close?34:34+bob);
-  }
- }else if(hurt&&impact.naturalWidth){
-  ctx.scale(dir,1);
-  pose(ctx,impact,impactFrames[skin],-2,0,36);
- }else if(moving&&running.naturalWidth){
-  ctx.scale(dir,1);
-  pose(ctx,running,strides[skin][stride],-4,stride?0:-1,30);
+ if(!leo)ctx.scale(dir,1);
+ if(hurt){
+  lilyPose(ctx,lilySkin(),4,-2,0,36);
+ }else if(moving){
+  lilyPose(ctx,lilySkin(),2+stride,-4,stride?0:-1,30);
+ }else if(!leo&&state==='play'&&idleTicks>=180&&!reduced?.matches&&simi.naturalWidth){
+  danceSimi();
  }else{
   const close=['hug','end','win'].includes(state);
   const near=close&&state==='hug'&&!reduced?.matches?Math.min(1,(90-wait)/22):1;
   const blink=!reduced?.matches&&(t+(leo?67:0))%174<8;
   const smile=close?near>.64:blink;
   const sheet=smile&&eyesClosed.naturalWidth?eyesClosed:friends;
-  if(!leo)ctx.scale(dir,1);
   const height=34+(close?0:bob);
-  const frame=seated[skin][+leo];
+  const frame=seated[leo?skin:0][+leo];
   // Alinear las narices aunque las orejas y colas ocupen anchos distintos.
   const nose=(frame[2]/2-(leo?(skin?18:11):12))*height/frame[3];
   const offset=close?(leo?1:-1)*(nose-12+4*(1-near)):(leo?2:-3);
   const lift=close?Math.sin(near*Math.PI)*3:0;
-  pose(ctx,sheet,frame,offset,-lift,height);
+  if(leo)pose(ctx,sheet,frame,offset,-lift,height);
+  else lilyPose(ctx,lilySkin(),smile?1:0,offset,-lift,height);
  }
  ctx.restore();
 }
