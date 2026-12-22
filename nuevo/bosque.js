@@ -355,16 +355,20 @@ function heart(x,y,on=true,shine=false){
 // Capas de píxeles compartidas. El origen está entre las patas.
 // Rectángulos de cada pose, en píxeles del archivo original.
 const seated=[
- [[59,36,505,550],[718,36,482,550]],
- [[59,652,490,556],[718,655,446,548]]
+ [[49,34,492,565],[702,34,500,565]],
+ [[49,650,492,575],[702,650,419,575]]
 ];
+const impactFrames=[[146,81,619,762],[972,81,615,762]];
+const eyesClosed=new Image(),impact=new Image();
+eyesClosed.src='bosque-rescate.png';
+impact.src='bosque-golpe.png';
 const strides=[
  [[30,84,566,450],[656,84,538,472]],
  [[29,684,571,492],[656,684,540,501]]
 ];
 const friends=new Image(),running=new Image();
 friends.onload=()=>{paintCover();if($('book').open)drawStickers()};
-friends.src='bosque-amigos.png';
+friends.src='bosque-reposo.png';
 running.src='bosque-carrera.png';
 
 function pose(context,sheet,frame,center,feet,height){
@@ -406,14 +410,27 @@ function wolf(X,Y,dir,leo=false){
  ctx.save();
  ctx.translate(Math.round(X),Math.round(Y));
  if(!hurt&&(leo||ground))rect(-11,-2,22,3,'#31143255');
- if(hurt)ctx.rotate(recoil*.3);
- if(moving&&running.naturalWidth){
+ if(hurt&&!reduced?.matches)ctx.rotate(recoil*.32*Math.sin(Math.PI*wait/hurtTime));
+ if(hurt&&impact.naturalWidth){
+  ctx.scale(dir,1);
+  pose(ctx,impact,impactFrames[skin],-2,0,36);
+ }else if(moving&&running.naturalWidth){
   ctx.scale(dir,1);
   pose(ctx,running,strides[skin][stride],-4,stride?0:-1,30);
  }else{
   const close=['hug','end','win'].includes(state);
-  const offset=leo?(skin?1:2):-3;
-  pose(ctx,friends,seated[skin][+leo],offset+(close?(leo?-1:1):0),0,34+bob);
+  const near=close&&state==='hug'&&!reduced?.matches?Math.min(1,(90-wait)/22):1;
+  const blink=!reduced?.matches&&(t+(leo?67:0))%174<8;
+  const smile=close?near>.64:blink;
+  const sheet=smile&&eyesClosed.naturalWidth?eyesClosed:friends;
+  if(!leo)ctx.scale(dir,1);
+  const height=34+(close?0:bob);
+  const frame=seated[skin][+leo];
+  // Alinear las narices aunque las orejas y colas ocupen anchos distintos.
+  const nose=(frame[2]/2-(leo?(skin?18:11):12))*height/frame[3];
+  const offset=close?(leo?1:-1)*(nose-12+4*(1-near)):(leo?2:-3);
+  const lift=close?Math.sin(near*Math.PI)*3:0;
+  pose(ctx,sheet,frame,offset,-lift,height);
  }
  ctx.restore();
 }
@@ -666,7 +683,16 @@ function draw(){
  ctx.restore();
  for(const h of items)if(!h.got&&Math.abs(h.x-camera-240)<255)heart(h.x,h.y+3*Math.sin(t/16+h.x),!collected.has(h.id),!collected.has(h.id));
  wolf(endOffset+438,finish,-1,true);drawLily();
- if(['hug','end','win'].includes(state))heart(endOffset+426,y-42+Math.sin(t/8)*3,true,true);
+ if(['hug','end','win'].includes(state)){
+  const age=state==='hug'?90-wait:90;
+  heart(endOffset+426,y-43+(reduced?.matches?0:Math.sin(t/8)*3),true,true);
+  if(!reduced?.matches&&age>=20&&age<75){
+   for(const side of [-1,1]){
+    const p=(age-20)/55;
+    sprite(glitter,paints,endOffset+424+side*(10+17*p),y-26-26*p,1);
+   }
+  }
+ }
  ctx.restore();
  rect(166,16,137,4,ink);
  rect(167,17,Math.round(135*x/(endOffset+414)),2,'#ffa1b1');
