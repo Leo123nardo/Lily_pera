@@ -110,7 +110,9 @@ gifts[2].name='Noche de luna';
 const moonlight=new Image();
 moonlight.src='bosque-noche.png';
 let night=false,fade=0;
-const equipped=[false,false];
+gifts[3].name='Capucha Simi';
+const equipped=[false,false,false,false];
+let idleTicks=0;
 const storageKey='bosque-corazones-v1';
 const collected=new Set();
 let unlocked=0,localOnly=false;
@@ -121,6 +123,8 @@ try{
  }
  night=saved.night===true&&collected.size>=gifts[2].cost;
  equipped.forEach((_,i)=>{equipped[i]=saved.equipped?.[i]===true&&collected.size>=gifts[i].cost});
+ equipped[2]=false;
+ if(equipped[3])equipped[1]=false;
  if(Number.isInteger(saved.level))unlocked=Math.max(0,Math.min(9,saved.level));
 }catch{localOnly=true}
 function saveProgress(){
@@ -153,8 +157,9 @@ function openBook(levelsView){
  $('summary').textContent='♥ '+collected.size+' / 90 · '+(levelsView?'Elige un nivel desbloqueado':next?'Siguiente regalo a los '+next.cost+' ♥':'¡Colección completa!');
  $('storage').textContent=localOnly?'Progreso disponible solo en esta sesión.':'Progreso guardado en este navegador.';
  grid.replaceChildren();
+ const refreshSkins=[];
  gifts.forEach(({cost,name},i)=>{
-  const skin=!levelsView&&i<2;
+  const skin=!levelsView&&(i<2||i===3);
   const moon=!levelsView&&i===2;
   const tile=document.createElement(levelsView||skin||moon?'button':'div');
   const available=levelsView?i<=unlocked:collected.size>=cost;
@@ -167,7 +172,7 @@ function openBook(levelsView){
    label.textContent=name;
    const portrait=document.createElement('canvas');
    portrait.width=168;portrait.height=144;
-   drawSticker(portrait,i);
+   portrait.dataset.reward=i;drawSticker(portrait);
    tile.append(portrait);
   }else if(moon){
    tile.className+=' skin';
@@ -210,10 +215,12 @@ function openBook(levelsView){
     tile.setAttribute('aria-pressed',String(equipped[i]));
    };
    tile.onclick=()=>{
-    equipped[i]=!equipped[i];sync();saveProgress();paintCover();
+    equipped[i]=!equipped[i];
+    if(equipped[i]&&i!==0)equipped[i===1?3:1]=false;
+    refreshSkins.forEach(update=>update());saveProgress();paintCover();
     if(localOnly)$('storage').textContent='Progreso disponible solo en esta sesión.';
    };
-   sync();
+   refreshSkins.push(sync);sync();
   }
   tile.append(label,detail);grid.append(tile);
  });
@@ -228,6 +235,7 @@ function menu(){
  mode('ready','Bosque de corazones','♥ '+collected.size+' / 90 · Lily & Leo',unlocked?'Continuar · Nivel '+(unlocked+1):'Jugar');
 }
 function spawn(){
+ idleTicks=0;
  ride=platforms[checkpoint];held.clear();x=ride[0]+(checkpoint?32:47);y=ride[1];follow();v=0;ground=true;grace=5;buffer=0;face=1;
 }
 function setup(){
@@ -332,6 +340,7 @@ function tick(){
   const [a,b,w]=p;
   if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){ride=p;y=b;v=0;ground=true;break}
  }
+ idleTicks=ground&&!dir?idleTicks+1:0;
  for(const h of items){
   if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++;collect(h.id)}
  }
@@ -408,9 +417,18 @@ function pose(context,sheet,frame,center,feet,height){
  const width=height*frame[2]/frame[3];
  context.drawImage(sheet,...frame,center-width/2,feet-height,width,height);
 }
-function drawSticker(canvas,i){
+const simi=new Image();
+const simiFrames=[
+ [70,20,390,434],[536,20,428,405],[1040,20,410,420],
+ [75,496,387,450],[550,508,424,424],[1056,487,403,468]
+];
+simi.onload=()=>{paintCover();drawStickers()};
+simi.src='bosque-simi.png';
+function drawSticker(canvas){
+ const i=Number(canvas.dataset.reward);
  const g=canvas.getContext('2d');
  g.clearRect(0,0,168,144);
+ if(i===3)return pose(g,simi,simiFrames[0],84,142,140);
  pose(g,friends,seated[1][i===0?1:0],84,142,140);
 }
 function drawStickers(){
@@ -425,13 +443,23 @@ function paintCover(){
   g.fillStyle='#6b992d';g.fillRect(i,360,10,21+i%17);
   g.fillStyle='#d6eb60';g.fillRect(i,360,10,8+i%9);
  }
- pose(g,friends,seated[+equipped[1]][0],107,361,214);
+ if(equipped[3]&&simi.naturalWidth)pose(g,simi,simiFrames[0],107,361,214);
+ else pose(g,friends,seated[+equipped[1]][0],107,361,214);
  pose(g,friends,seated[+equipped[0]][1],300,361,214);
  g.save();g.scale(4,4);
  gem.forEach((row,j)=>[...row].forEach((k,i)=>{
   if(ruby[k]){g.fillStyle=ruby[k];g.fillRect(43+i,19+j,1,1)}
  }));
  g.restore();
+}
+function danceSimi(){
+ const beat=(idleTicks-180)*Math.PI/24;
+ const side=Math.cos(beat)>=0?1:-1;
+ const bounce=Math.abs(Math.sin(beat));
+ ctx.translate(3*Math.cos(beat),-3*bounce);
+ ctx.rotate(.16*Math.cos(beat));
+ ctx.scale(side,1);
+ pose(ctx,simi,simiFrames[5],0,0,35+2*bounce);
 }
 function wolf(X,Y,dir,leo=false){
  const skin=+equipped[leo?0:1];
@@ -444,7 +472,18 @@ function wolf(X,Y,dir,leo=false){
  ctx.translate(Math.round(X),Math.round(Y));
  if(!hurt&&(leo||ground))rect(-11,-2,22,3,'#31143255');
  if(hurt&&!reduced?.matches)ctx.rotate(recoil*.32*Math.sin(Math.PI*wait/hurtTime));
- if(hurt&&impact.naturalWidth){
+ if(!leo&&equipped[3]&&simi.naturalWidth){
+  ctx.scale(dir,1);
+  if(hurt)pose(ctx,simi,simiFrames[4],-2,0,36);
+  else if(moving)pose(ctx,simi,simiFrames[1+stride],-4,stride?0:-1,30);
+  else if(state==='play'&&idleTicks>=180&&!reduced?.matches)danceSimi();
+  else{
+   const close=['hug','end','win'].includes(state);
+   const near=state==='hug'&&!reduced?.matches?Math.min(1,(90-wait)/22):1;
+   const smile=close?near>.64:!reduced?.matches&&t%174<8;
+   pose(ctx,simi,simiFrames[smile?3:0],close?4-4*(1-near):-3,close?-3*Math.sin(near*Math.PI):0,close?34:34+bob);
+  }
+ }else if(hurt&&impact.naturalWidth){
   ctx.scale(dir,1);
   pose(ctx,impact,impactFrames[skin],-2,0,36);
  }else if(moving&&running.naturalWidth){
