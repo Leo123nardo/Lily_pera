@@ -6,17 +6,49 @@ bg.src='bosque.png';
 const levels=[
  [[0,209,110],[139,177,58],[226,149,55],[310,176,48],[386,207,94]],
  [[0,205,83],[126,165,47],[210,117,40],[285,183,41],[388,150,92]],
- [[0,203,74],[115,153,37],[203,198,32],[291,142,34],[388,110,92]]
+ [[0,203,74],[115,153,37],[203,198,32],[291,142,34],[388,110,92]],
+ // Inicio, tres troncos y meta. Tras el ancho: amplitud X, Y y periodo en fotogramas.
+ [[0,204,86],[133,171,48,21,0,210],[222,147,44],[312,168,41,20,0,180],[392,191,88]],
+ [[0,199,80],[122,155,40,0,30,180],[209,132,39],[302,151,39,0,42,210],[389,122,91]],
+ [[0,207,78],[118,167,41],[212,190,39,17,0,170],[301,143,39],[389,168,91]],
+ [[0,193,78],[124,164,36,18,0,160],[214,124,36,0,28,165],[303,171,36],[390,147,90]],
+ [[0,205,77],[127,170,34,0,33,144],[215,146,32,21,0,169],[303,168,32,0,30,151],[391,129,89]],
+ [[0,194,75],[122,147,32,19,0,148],[214,177,33,0,30,155],[305,140,32,18,0,169],[391,175,89]],
+ [[0,203,75],[123,161,31,16,16,154],[212,142,31,0,41,142],[304,164,31,18,14,139],[392,122,88]]
 ];
+// Espinas flotantes en los huecos: centro, recorrido vertical y periodo.
+const traps=[
+ [],[],[],[],[],
+ [[186,122,52,180]],
+ [[263,104,56,150]],
+ [[102,122,55,170],[364,118,51,155]],
+ [[181,115,58,139],[276,125,56,157]],
+ [[100,123,60,145],[271,116,55,129],[365,128,57,153]]
+];
+let clock,ride,hazards;
+function moveScenery(){
+ clock++;
+ platforms.forEach((p,i)=>{
+  const [a,b,,dx,dy,period]=levels[stage][i];
+  p.oldY=p[1];
+  if(!period)return;
+  const wave=Math.sin(clock*2*Math.PI/period+i*2);
+  const nx=a+dx*wave,ny=b+dy*wave;
+  if(ride===p){x+=nx-p[0];y+=ny-p[1]}
+  p[0]=nx;p[1]=ny;
+  items[i-1].x=nx+p[2]/2;items[i-1].y=ny-29;
+ });
+ hazards=traps[stage].map(([a,b,range,period])=>[a,b+range*Math.sin(clock*2*Math.PI/period+2.1)]);
+}
 const held=new Map();
 let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,score,total=0,t=0,wait;
 function spawn(){
- x=47;y=platforms[0][1];v=0;ground=true;grace=5;buffer=0;face=1;
+ ride=platforms[0];held.clear();x=47;y=platforms[0][1];v=0;ground=true;grace=5;buffer=0;face=1;
 }
 function setup(){
- platforms=levels[stage];
+ clock=0;platforms=levels[stage].map(p=>p.slice());
  items=platforms.slice(1,-1).map(([a,b,w])=>({x:a+w/2,y:b-29}));
- score=0;lives=3;spawn();
+ score=0;lives=3;spawn();moveScenery();
 }
 function mode(next,title,info,action){
  state=next;held.clear();buffer=0;
@@ -65,10 +97,12 @@ function tick(){
  if(state==='paused')return;
  t++;
  if(state==='hug'&&--wait===0){
-  if(stage===2)mode('end','¡Juntos por fin!',(total+score)+' de 9 corazones','Jugar de nuevo');
+  if(stage===levels.length-1)mode('end','¡Juntos por fin!',(total+score)+' de '+(levels.length*3)+' corazones','Jugar de nuevo');
   else mode('win','¡Encontraste a Leo!',score+' de 3 corazones','Nivel '+(stage+2));
  }
  if(state!=='play')return;
+ moveScenery();
+ const previousRide=ride;ride=null;
  const inputs=[...held.values()];
  const dir=Number(inputs.includes('right'))-Number(inputs.includes('left'));
  if(dir)face=dir;
@@ -78,13 +112,14 @@ function tick(){
  buffer--;
  const prev=y;
  v+=.38;y+=v;ground=false;
- for(const [a,b,w] of platforms){
-  if(prev<=b&&y>=b&&x>a-5&&x<a+w+5){y=b;v=0;ground=true;break}
+ for(const p of platforms){
+  const [a,b,w]=p;
+  if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){ride=p;y=b;v=0;ground=true;break}
  }
  for(const h of items){
   if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++}
  }
- if(y>300){
+ if(y>300||hazards.some(([a,b])=>Math.hypot(x-a,y-13-b)<15)){
   spawn();
   if(--lives===0)mode('lost','¡Otra oportunidad!','Nivel '+(stage+1),'Reintentar');
  }
@@ -142,9 +177,17 @@ function terrain([a,b,w],i){
 function draw(){
  rect(0,0,480,270,'#b080ac');
  if(bg.naturalWidth)ctx.drawImage(bg,0,0,480,270);
- if(stage)rect(0,0,480,270,stage===1?'#fa73502b':'#39248755');
+ if(stage)rect(0,0,480,270,['#82437144','#fa73502b','#39248755','#25589242','#bf35704d'][stage%5]);
  for(let i=0;i<35;i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  platforms.forEach(terrain);
+ for(const [a,b] of hazards){
+  sprite(['....o....','.o.oro.o.','oorrrrroo','.orwrwro.','orrrrrrro','.oroooro.','.orrrrro.','.o.oro.o.','....o....'],{o:ink,r:'#dc224a',w:'#ffffd5'},a-9,b-9);
+ }
+ for(const [a,b,w,dx,dy] of platforms){
+  if(!dx&&!dy)continue;
+  ctx.fillStyle='#fff6ce';ctx.font='bold 12px sans-serif';
+  ctx.fillText(dx?'↔':'↕',Math.round(a+w/2-6),Math.round(b+10));
+ }
  const finish=platforms.at(-1)[1];
  rect(457,finish-58,3,58,ink);rect(436,finish-57,22,16,'#cf2858');
  heart(447,finish-49);
@@ -153,7 +196,7 @@ function draw(){
  if(['hug','end','win'].includes(state))heart(426,y-42+Math.sin(t/8)*3);
  rect(8,7,147,22,ink);rect(10,9,143,18,'#fff1d3');
  ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
- ctx.fillText('Nivel '+(stage+1)+' / 3',17,22);
+ ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);
  heart(100,18);ctx.fillText(score+' / 3',115,22);
  for(let i=0;i<3;i++)heart(318+i*18,18,i<lives);
 }
@@ -165,4 +208,3 @@ function frame(now){
  draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
