@@ -143,6 +143,29 @@ section{container-type:inline-size}
  .skin canvas{width:12vw}
  .skin span:last-child{font-size:3vw}
 }
+
+#portrait canvas.night{background-image:url(bosque-noche.png)}
+.skin img{width:6.7cqw;height:5.7cqw;object-fit:contain}
+#moonBook{margin:auto;width:min(100vw,1060px,177svh);max-width:100%;aspect-ratio:16/9;border:0;padding:0;background:#ffe7c1 url(diario.png) center/100% 100%;color:#772441;text-align:center;container-type:inline-size}
+#moonBook[open]{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center}
+#moonBook::backdrop{background:#241129ed}
+#moonBook img{width:33cqw;height:39cqw;object-fit:contain;margin-left:5cqw}
+#moonBook div{width:38cqw;margin-right:5cqw;font:bold 2.6cqw Georgia}
+#moonBook small{font:700 1.6cqw system-ui;letter-spacing:.15em}
+#moonBook h2{font:bold 5cqw Georgia;margin:1cqw 0}
+#moonBook p{margin:1cqw 0 2cqw}
+#moonBook button{display:block;margin:auto;width:30cqw;font:bold 2.6cqw Georgia;border:none}
+#moonToggle{background:linear-gradient(#ed748d,#b02e54);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);padding:1.2cqw}
+#moonToggle:disabled{filter:grayscale(.8)}
+#moonBack{background:transparent;color:#772441}
+@media(max-width:650px) and (orientation:portrait){
+ .skin img{width:12vw;height:10vw}
+ #moonBook[open]{grid-template-columns:1fr;aspect-ratio:auto;background:#ffedcd;padding:6vw 0;border:5px double #913353}
+ #moonBook img,#moonBook div{margin:0;width:90vw;font-size:5vw}
+ #moonBook h2{font-size:9vw}
+ #moonBook small{font-size:3vw}
+ #moonBook button{font-size:5vw;width:60vw}
+}
 </style>
 <main>
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
@@ -152,8 +175,13 @@ section{container-type:inline-size}
 <button id="home">Menú principal</button>
 <div id="links"><button id="map">Niveles</button><button id="collection">Coleccionables</button></div></div>
 <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle"></h2><div id="summary"></div><div id="tiles"></div><span id="storage"></span><button id="closeBook">Volver</button></dialog>
+<dialog id="moonBook" aria-labelledby="moonTitle">
+<img src="globo-luna.png" alt="">
+<div><small>RECOMPENSA 03</small><h2 id="moonTitle">Noche de luna</h2>
+<p id="moonCount"></p><button id="moonToggle"></button><button id="moonBack">Volver</button></div>
+</dialog>
 </section>
 <footer><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><small>← → o A D para moverte · Espacio para saltar · Esc para pausar</small><button id="jump">Saltar ↑</button></footer>
 </main>
-<script src="bosque.js?v=20"></script>
+<script src="bosque.js?v=21"></script>
 </html>

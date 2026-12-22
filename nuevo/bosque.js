@@ -106,6 +106,10 @@ let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,s
 const gifts=Array.from({length:10},(_,i)=>({cost:(i+1)*9,name:''}));
 gifts[0].name='Leo Chihuahua';
 gifts[1].name='Lily Rayitas';
+gifts[2].name='Noche de luna';
+const moonlight=new Image();
+moonlight.src='bosque-noche.png';
+let night=false,fade=0;
 const equipped=[false,false];
 const storageKey='bosque-corazones-v1';
 const collected=new Set();
@@ -115,11 +119,12 @@ try{
  if(Array.isArray(saved.ids))for(const id of saved.ids){
   if(Number.isInteger(id)&&id>=0&&id<90)collected.add(id);
  }
+ night=saved.night===true&&collected.size>=gifts[2].cost;
  equipped.forEach((_,i)=>{equipped[i]=saved.equipped?.[i]===true&&collected.size>=gifts[i].cost});
  if(Number.isInteger(saved.level))unlocked=Math.max(0,Math.min(9,saved.level));
 }catch{localOnly=true}
 function saveProgress(){
- try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked,equipped}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked,equipped,night}))}
  catch{localOnly=true}
 }
 function collect(id){
@@ -150,7 +155,8 @@ function openBook(levelsView){
  grid.replaceChildren();
  gifts.forEach(({cost,name},i)=>{
   const skin=!levelsView&&i<2;
-  const tile=document.createElement(levelsView||skin?'button':'div');
+  const moon=!levelsView&&i===2;
+  const tile=document.createElement(levelsView||skin||moon?'button':'div');
   const available=levelsView?i<=unlocked:collected.size>=cost;
   tile.className='tile'+(available?' open':'');
   const label=document.createElement('span');
@@ -163,6 +169,12 @@ function openBook(levelsView){
    portrait.width=168;portrait.height=144;
    drawSticker(portrait,i);
    tile.append(portrait);
+  }else if(moon){
+   tile.className+=' skin';
+   label.textContent=name;
+   const globe=document.createElement('img');
+   globe.src='globo-luna.png';globe.alt='';
+   tile.append(globe);
   }else if(levelsView){
    tile.disabled=!available;
    tile.onclick=()=>{book.close();choose(i)};
@@ -172,6 +184,26 @@ function openBook(levelsView){
   }
   const detail=document.createElement('span');
   detail.textContent=levelsView?available?countLevel(i)+' / 9 ♥':'Bloqueado':available?'Desbloqueado':cost+' ♥';
+  if(moon){
+   const toggle=$('moonToggle'),page=$('moonBook');
+   const sync=()=>{
+    detail.textContent=available?(night?'Activo':'Activar'):cost+' ♥';
+    toggle.disabled=!available;
+    toggle.textContent=available?(night?'Desactivar':'Activar'):'Bloqueado';
+    $('moonCount').textContent='♥ '+Math.min(cost,collected.size)+' / '+cost;
+   };
+   sync();
+   tile.onclick=()=>{
+    sync();
+    toggle.onclick=()=>{
+     if(!available)return;
+     night=!night;saveProgress();paintCover();sync();
+     if(localOnly)$('storage').textContent='Progreso disponible solo en esta sesión.';
+    };
+    $('moonBack').onclick=()=>page.close();
+    page.showModal();
+   };
+  }
   if(skin&&available){
    const sync=()=>{
     detail.textContent=equipped[i]?'Desequipar':'Equipar';
@@ -242,7 +274,7 @@ function press(id,key){
 }
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 window.onkeydown=e=>{
- if($('book').open||(!$('panel').hidden&&e.target?.tagName==='BUTTON'&&e.code==='Space'))return;
+ if($('moonBook').open||$('book').open||(!$('panel').hidden&&e.target?.tagName==='BUTTON'&&e.code==='Space'))return;
  if(e.code==='Escape'&&!e.repeat)pause();
  if(!keys[e.code]||(e.code==='Space'&&e.target===$('again')))return;
  e.preventDefault();
@@ -343,7 +375,7 @@ const empty={o:ink,w:'#9d7694',i:'#dfbec7',p:'#794465',a:'#603358',r:'#542d50',d
 function heart(x,y,on=true,shine=false){
  if(shine){
   ctx.save();
-  ctx.shadowColor='#ff337a';ctx.shadowBlur=8;
+  ctx.shadowColor=fade>.5?'#ffca70':'#ff337a';ctx.shadowBlur=8+fade*6;
   rect(x-5,y-4,10,8,ruby.a);
   ctx.restore();
  }
@@ -385,6 +417,7 @@ function drawStickers(){
  document.querySelectorAll('.skin canvas').forEach(drawSticker);
 }
 function paintCover(){
+ $('cover').className=night?'night':'';
  const g=$('cover').getContext('2d');
  g.clearRect(0,0,410,410);
  g.fillStyle='#49304b';g.fillRect(0,360,410,50);
@@ -662,6 +695,32 @@ function drawLily(){
   rect(a,b-2,1,5,'#fffadd');
  }
 }
+function drawMoon(){
+ if(!moonlight.naturalWidth)return;
+ const span=moonlight.naturalHeight*480/270;
+ const pan=(moonlight.naturalWidth-span)*camera/endOffset;
+ ctx.save();
+ ctx.globalAlpha=fade;
+ ctx.drawImage(moonlight,Math.round(pan),0,span,moonlight.naturalHeight,0,0,480,270);
+ const time=reduced?.matches?0:t;
+ for(let i=0;i<40;i++){
+  const star=i<20;
+  const x=(i*137+480-camera*.2)%480+(star?0:8*Math.sin(time/65+i));
+  const y=star?8+i*37%86:116+i*53%130+6*Math.sin(time/45+i);
+  ctx.globalAlpha=fade*(.6+.38*Math.sin(time/24+i*7));
+  if(star){
+   rect(x-1,y,3,1,'#ffefce');rect(x,y-1,1,3,'#ffefce');
+  }else{
+   rect(x-2,y-2,6,6,'#ffd55838');rect(x,y,2,2,'#fff994');
+  }
+ }
+ const age=time%420;
+ if(age>0&&age<52)for(let i=0;i<14;i++){
+  ctx.globalAlpha=fade*(1-i/14)*Math.sin(age*Math.PI/52);
+  rect(395-(age-i)*3,12+age-i,3,1,'#fff2c6');
+ }
+ ctx.restore();
+}
 function draw(){
  rect(0,0,480,270,'#b080ac');
  if(bg.naturalWidth){
@@ -670,7 +729,8 @@ function draw(){
   ctx.drawImage(bg,Math.round(pan),0,span,bg.naturalHeight,0,0,480,270);
  }
  if(stage)rect(0,0,480,270,['#82437144','#fa73502b','#39248755','#25589242','#bf35704d'][stage%5]);
- for(let i=0;i<35;i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
+ if(fade)drawMoon();
+ for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
@@ -712,7 +772,13 @@ setup();menu();
 let last=performance.now(),acc=0;
 function frame(now){
  acc+=Math.min(100,now-last);last=now;
- while(acc>=1000/60){tick();acc-=1000/60}
+ while(acc>=1000/60){
+  tick();acc-=1000/60;
+  if(state==='play'&&moonlight.naturalWidth){
+   const step=reduced?.matches?1:1/72;
+   fade=night?Math.min(1,fade+step):Math.max(0,fade-step);
+  }
+ }
  draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
