@@ -100,22 +100,92 @@ function moveScenery(){
  hazards=traps[stage].map(([a,b,range,period])=>[a,b+range*Math.sin(clock*2*Math.PI/period+2.1)]);
 }
 const held=new Map();
-let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,score,total=0,t=0,wait;
+let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,score,t=0,wait;
+// Los nombres se pueden completar sin cambiar las claves del progreso.
+const gifts=Array.from({length:10},(_,i)=>({cost:(i+1)*9,name:''}));
+const storageKey='bosque-corazones-v1';
+const collected=new Set();
+let unlocked=0,localOnly=false;
+try{
+ const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+ if(Array.isArray(saved.ids))for(const id of saved.ids){
+  if(Number.isInteger(id)&&id>=0&&id<90)collected.add(id);
+ }
+ if(Number.isInteger(saved.level))unlocked=Math.max(0,Math.min(9,saved.level));
+}catch{localOnly=true}
+function saveProgress(){
+ try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked}))}
+ catch{localOnly=true}
+}
+function collect(id){
+ if(collected.has(id))return;
+ collected.add(id);saveProgress();
+ const index=gifts.findIndex(g=>g.cost===collected.size);
+ if(index>=0){
+  $('notice').textContent='¡Regalo '+(index+1)+' desbloqueado!';
+  $('notice').hidden=false;
+  clearTimeout(collect.timeout);
+  collect.timeout=setTimeout(()=>{$('notice').hidden=true},2000);
+ }
+}
+function countLevel(i){
+ let n=0;
+ for(let j=0;j<9;j++)if(collected.has(i*9+j))n++;
+ return n;
+}
+function choose(i){
+ stage=i;setup();mode('play');
+}
+function openBook(levelsView){
+ const book=$('book'),grid=$('tiles');
+ $('bookTitle').textContent=levelsView?'Elige un nivel':'Mis coleccionables';
+ const next=gifts.find(g=>g.cost>collected.size);
+ $('summary').textContent='♥ '+collected.size+' / 90 · '+(levelsView?'Elige un nivel desbloqueado':next?'Siguiente regalo a los '+next.cost+' ♥':'¡Colección completa!');
+ $('storage').textContent=localOnly?'Progreso disponible solo en esta sesión.':'Progreso guardado en este navegador.';
+ grid.replaceChildren();
+ gifts.forEach(({cost,name},i)=>{
+  const tile=document.createElement(levelsView?'button':'div');
+  const available=levelsView?i<=unlocked:collected.size>=cost;
+  tile.className='tile'+(available?' open':'');
+  const label=document.createElement('span');
+  label.textContent=levelsView?'Nivel '+(i+1):available?name||'Regalo '+(i+1):'¿?';
+  if(levelsView){
+   tile.disabled=!available;
+   tile.onclick=()=>{book.close();choose(i)};
+  }else{
+   const box=document.createElement('i');
+   box.className='gift';tile.append(box);
+  }
+  const detail=document.createElement('span');
+  detail.textContent=levelsView?available?countLevel(i)+' / 9 ♥':'Bloqueado':available?'Desbloqueado':cost+' ♥';
+  tile.append(label,detail);grid.append(tile);
+ });
+ book.showModal();
+}
+$('collection').onclick=()=>openBook(false);
+$('map').onclick=()=>openBook(true);
+$('closeBook').onclick=()=>$('book').close();
+$('home').onclick=()=>menu();
+function menu(){
+ mode('ready','Bosque de corazones','♥ '+collected.size+' / 90 · Lily & Leo',unlocked?'Continuar · Nivel '+(unlocked+1):'Jugar');
+}
 function spawn(){
  ride=platforms[checkpoint];held.clear();x=ride[0]+(checkpoint?32:47);y=ride[1];follow();v=0;ground=true;grace=5;buffer=0;face=1;
 }
 function setup(){
  clock=0;platforms=levels[stage].map(p=>p.slice());
  checkpoint=0;populate();
- items=platforms.filter((_,i)=>i%4).map(p=>{
-  p.item={x:p[0]+p[2]/2,y:p[1]-29};
+ items=platforms.filter((_,i)=>i%4).map((p,j)=>{
+  p.item={id:stage*9+j,x:p[0]+p[2]/2,y:p[1]-29};
   return p.item;
  });
  score=0;lives=3;spawn();moveScenery();
 }
 function mode(next,title,info,action){
  state=next;held.clear();buffer=0;
+ if(action)$('notice').hidden=true;
  $('panel').hidden=!action;
+ if(action&&next!=='ready')$('go').focus?.({preventScroll:true});
  $('again').hidden=next!=='lost';
  $('panel').className=next;
  if(action){
@@ -123,17 +193,18 @@ function mode(next,title,info,action){
  }
 }
 function start(){
- if(state==='win'){total+=score;stage++;setup()}
- if(state==='end'){stage=total=0;setup()}
+ if(state==='ready')return choose(unlocked);
+ if(state==='win'){stage++;setup()}
+ if(state==='end'){stage=0;setup()}
  if(state==='lost')setup();
  mode('play');
 }
 function pause(){
- if(state==='play')mode('paused','Pausa','Nivel '+(stage+1),'Continuar');
+ if(state==='play')mode('paused','Pausa','Nivel '+(stage+1)+' · '+collected.size+' / 90 ♥','Continuar');
  else if(state==='paused')start();
 }
 $('go').onclick=start;
-$('again').onclick=()=>{stage=total=0;setup();mode('play')};
+$('again').onclick=()=>{stage=0;setup();mode('play')};
 $('reset').onclick=()=>{setup();mode('play')};
 $('pause').onclick=pause;
 window.onblur=()=>{held.clear();if(state==='play')pause()};
@@ -145,6 +216,7 @@ function press(id,key){
 }
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 window.onkeydown=e=>{
+ if($('book').open||(!$('panel').hidden&&e.target?.tagName==='BUTTON'&&e.code==='Space'))return;
  if(e.code==='Escape'&&!e.repeat)pause();
  if(!keys[e.code]||(e.code==='Space'&&e.target===$('again')))return;
  e.preventDefault();
@@ -175,7 +247,6 @@ function tick(){
   if(--wait===0){
    if(lives===0){
     mode('lost','Game Over','Nivel '+(stage+1)+' · Corazones del nivel '+score+' / '+items.length,'Reintentar nivel');
-    $('go').focus?.({preventScroll:true});
    }else{
     spawn();mode('play');
    }
@@ -183,7 +254,7 @@ function tick(){
   return;
  }
  if(state==='hug'&&--wait===0){
-  if(stage===levels.length-1)mode('end','¡Juntos por fin!',(total+score)+' de '+(levels.length*items.length)+' corazones','Jugar de nuevo');
+  if(stage===levels.length-1)mode('end','¡Juntos por fin!',collected.size+' de 90 corazones en tu colección','Jugar de nuevo');
   else mode('win','¡Encontraste a Leo!',score+' de '+items.length+' corazones','Nivel '+(stage+2));
  }
  if(state!=='play')return;
@@ -204,7 +275,7 @@ function tick(){
   if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){ride=p;y=b;v=0;ground=true;break}
  }
  for(const h of items){
-  if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++}
+  if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++;collect(h.id)}
  }
  if(ride===platforms[4]||ride===platforms[8])checkpoint=Math.max(checkpoint,platforms.indexOf(ride));
  if(contact(prev))return;
@@ -214,6 +285,7 @@ function tick(){
   return;
  }
  if(ground&&x>=endOffset+409&&y===platforms.at(-1)[1]){
+  unlocked=Math.max(unlocked,Math.min(stage+1,levels.length-1));saveProgress();
   mode('hug');x=endOffset+414;face=1;wait=90;
  }
 }
@@ -600,7 +672,7 @@ function draw(){
  rect(457,finish-58,3,58,ink);rect(436,finish-57,22,16,'#cf2858');
  heart(447,finish-49);
  ctx.restore();
- for(const h of items)if(!h.got&&Math.abs(h.x-camera-240)<255)heart(h.x,h.y+3*Math.sin(t/16+h.x),true,true);
+ for(const h of items)if(!h.got&&Math.abs(h.x-camera-240)<255)heart(h.x,h.y+3*Math.sin(t/16+h.x),!collected.has(h.id),!collected.has(h.id));
  wolf(endOffset+438,finish,-1,true);drawLily();
  if(['hug','end','win'].includes(state))heart(endOffset+426,y-42+Math.sin(t/8)*3,true,true);
  ctx.restore();
@@ -618,7 +690,7 @@ function draw(){
   ctx.restore();
  }
 }
-setup();
+setup();menu();
 let last=performance.now(),acc=0;
 function frame(now){
  acc+=Math.min(100,now-last);last=now;
