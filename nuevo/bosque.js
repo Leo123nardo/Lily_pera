@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
 const bg=new Image();
 bg.src='bosque.png';
-const levels=[
+const sections=[
  [[0,209,110],[139,177,58],[226,149,55],[310,176,48],[386,207,94]],
  [[0,205,83],[126,165,47],[210,117,40],[285,183,41],[388,150,92]],
  [[0,203,74],[115,153,37],[203,198,32],[291,142,34],[388,110,92]],
@@ -17,7 +17,7 @@ const levels=[
  [[0,203,75],[123,161,31,16,16,154],[212,142,31,0,41,142],[304,164,31,18,14,139],[392,122,88]]
 ];
 // Espinas flotantes en los huecos: centro, recorrido vertical y periodo.
-const traps=[
+const sectionTraps=[
  [],[],[],[],[],
  [[186,122,52,180]],
  [[263,104,56,150]],
@@ -25,6 +25,64 @@ const traps=[
  [[181,115,58,139],[276,125,56,157]],
  [[100,123,60,145],[271,116,55,129],[365,128,57,153]]
 ];
+// Cada tramo comparte su última isla con el inicio del siguiente.
+const stride=540, endOffset=stride*2, worldWidth=endOffset+480;
+const routes=[
+ [0,1,0],[1,0,1],[0,2,2],[2,3,3],[3,1,4],
+ [4,2,5],[3,4,6],[4,5,7],[6,3,8],[5,6,9]
+];
+const levels=routes.map(route=>route.flatMap((id,n)=>{
+ const part=sections[id];
+ return part.slice(n?1:0).map(([a,b,w,...motion],j)=>{
+  if(a+w===480&&n<2){
+   const next=sections[route[n+1]][0];
+   return [a+n*stride,next[1],stride-a+next[2]];
+  }
+  return [a+n*stride,b,w,...motion];
+ });
+}));
+const traps=routes.map(route=>route.flatMap((id,n)=>sectionTraps[id].map(([a,...rest])=>[a+n*stride,...rest])));
+let enemies,checkpoint,camera;
+function follow(){
+ camera=Math.round(Math.max(0,Math.min(endOffset,x-160)));
+}
+function populate(){
+ enemies=[];
+ for(const i of [4,8]){
+  const [a,b]=platforms[i];
+  const type=(i===4?stage%2:stage===0?0:1-stage%2);
+  enemies.push({type,home:a+115,floor:b});
+ }
+ // Los voladores vigilan los huecos, lejos de las zonas de reaparición.
+ if(stage>=2)enemies.push({type:2,home:189,floor:159});
+ if(stage>=3)enemies.push({type:3,home:stride+274,floor:153});
+}
+function patrol(){
+ for(const e of enemies){
+  if(e.dead)continue;
+  const f=clock*(1+stage*.025);
+  e.x=e.home;e.y=e.floor-8;
+  if(e.type===0)e.x+=29*Math.sin(f/36);
+  if(e.type===1){
+   const p=(f%112)/55;
+   if(p<1)e.y-=4*p*(1-p)*46;
+  }
+  if(e.type===2){
+   e.x+=25*Math.sin(f/31);
+   e.y+=43*Math.sin(f/19);
+  }
+  if(e.type===3)e.y-=108*(1+Math.cos(f/29))/2;
+ }
+}
+function contact(prev){
+ for(const e of enemies){
+  if(e.dead||Math.abs(x-e.x)>15||y<e.y-9||y>e.y+32)continue;
+  if(e.type<2&&v>0&&prev<=e.y-3){
+   e.dead=clock;v=-5.5;ground=false;ride=null;grace=0;
+  }else{hurt(x<e.x?-1:1);return true}
+ }
+ return false;
+}
 let clock,ride,hazards;
 function moveScenery(){
  clock++;
@@ -36,18 +94,23 @@ function moveScenery(){
   const nx=a+dx*wave,ny=b+dy*wave;
   if(ride===p){x+=nx-p[0];y+=ny-p[1]}
   p[0]=nx;p[1]=ny;
-  items[i-1].x=nx+p[2]/2;items[i-1].y=ny-29;
+  p.item.x=nx+p[2]/2;p.item.y=ny-29;
  });
+ patrol();
  hazards=traps[stage].map(([a,b,range,period])=>[a,b+range*Math.sin(clock*2*Math.PI/period+2.1)]);
 }
 const held=new Map();
 let stage=0,state='ready',platforms,items,x,y,v,ground,grace,buffer,face,lives,score,total=0,t=0,wait;
 function spawn(){
- ride=platforms[0];held.clear();x=47;y=platforms[0][1];v=0;ground=true;grace=5;buffer=0;face=1;
+ ride=platforms[checkpoint];held.clear();x=ride[0]+(checkpoint?32:47);y=ride[1];follow();v=0;ground=true;grace=5;buffer=0;face=1;
 }
 function setup(){
  clock=0;platforms=levels[stage].map(p=>p.slice());
- items=platforms.slice(1,-1).map(([a,b,w])=>({x:a+w/2,y:b-29}));
+ checkpoint=0;populate();
+ items=platforms.filter((_,i)=>i%4).map(p=>{
+  p.item={x:p[0]+p[2]/2,y:p[1]-29};
+  return p.item;
+ });
  score=0;lives=3;spawn();moveScenery();
 }
 function mode(next,title,info,action){
@@ -111,7 +174,7 @@ function tick(){
  if(state==='hurt'){
   if(--wait===0){
    if(lives===0){
-    mode('lost','Game Over','Nivel '+(stage+1)+' · Corazones del nivel '+score+' / 3','Reintentar nivel');
+    mode('lost','Game Over','Nivel '+(stage+1)+' · Corazones del nivel '+score+' / '+items.length,'Reintentar nivel');
     $('go').focus?.({preventScroll:true});
    }else{
     spawn();mode('play');
@@ -120,8 +183,8 @@ function tick(){
   return;
  }
  if(state==='hug'&&--wait===0){
-  if(stage===levels.length-1)mode('end','¡Juntos por fin!',(total+score)+' de '+(levels.length*3)+' corazones','Jugar de nuevo');
-  else mode('win','¡Encontraste a Leo!',score+' de 3 corazones','Nivel '+(stage+2));
+  if(stage===levels.length-1)mode('end','¡Juntos por fin!',(total+score)+' de '+(levels.length*items.length)+' corazones','Jugar de nuevo');
+  else mode('win','¡Encontraste a Leo!',score+' de '+items.length+' corazones','Nivel '+(stage+2));
  }
  if(state!=='play')return;
  moveScenery();
@@ -129,7 +192,8 @@ function tick(){
  const inputs=[...held.values()];
  const dir=Number(inputs.includes('right'))-Number(inputs.includes('left'));
  if(dir)face=dir;
- x=Math.min(469,Math.max(11,x+dir*2.35));
+ x=Math.min(worldWidth-11,Math.max(11,x+dir*2.35));
+ follow();
  if(ground)grace=6;else grace--;
  if(buffer>0&&grace>0){v=-7.6;grace=buffer=0}
  buffer--;
@@ -142,13 +206,15 @@ function tick(){
  for(const h of items){
   if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++}
  }
+ if(ride===platforms[4]||ride===platforms[8])checkpoint=Math.max(checkpoint,platforms.indexOf(ride));
+ if(contact(prev))return;
  const spike=hazards.find(([a,b])=>Math.hypot(x-a,y-13-b)<15);
  if(spike||y>269){
   hurt(spike?(x<spike[0]?-1:1):0);
   return;
  }
- if(ground&&x>=409&&y===platforms.at(-1)[1]){
-  mode('hug');x=414;face=1;wait=90;
+ if(ground&&x>=endOffset+409&&y===platforms.at(-1)[1]){
+  mode('hug');x=endOffset+414;face=1;wait=90;
  }
 }
 const ink='#392038';
@@ -336,7 +402,7 @@ function log(a,b,w,dx,dy){
 }
 const flora={p:'#ff78a2',w:'#fff3d7',r:'#d13274',y:'#ffd242',l:'#bbdc43',g:'#4a903c',d:'#245442'};
 function terrain([a,b,w,dx,dy],i){
- if(i&&i<4)return log(a,b,w,dx,dy);
+ if(i%4)return log(a,b,w,dx,dy);
  // Roca estratificada con grietas y musgo. El patrón permanece fijo.
  rect(a,b,w,270-b,'#422340');
  for(let row=0;b+row*14<270;row++){
@@ -378,6 +444,34 @@ function terrain([a,b,w,dx,dy],i){
   sprite(['..ww...','wpppww.','ppyyppw','.pyyppr','.rpprr.','..rr...'],flora,X-3,Y+(j%3?length*3:-15),1);
  }
 }
+const critters=[
+ ['..o..o.....','...oo......','..oggo.oo..','.ogwgogwgoo','ogoggoggggo','ogyggggysgo','.ossossoso.','..o..o..o..'],
+ ['...ooooo...','..orrwwro..','.owwrrrrro.','orrrrwwrrro','ooooooooooo','..owoowwo..','..owwwowo..','..oo...oo..'],
+ ['...oo..oo..','..owwoowwo.','...oooooo..','..oyyoyyoo.','ooyoyoyoyyo','.oyoyoyowoo','..ooooooo..','.....o.....'],
+ ['....ooo....','..oodddoo..','ooopdddpooo','o.odddddo.o','.oowwowwoo.','o.orrorro.o','o..ooooo..o','..o.....o..']
+];
+const paints={o:'#281533',g:'#a4eb4e',s:'#4c963d',y:'#ffc434',w:'#fff8db',r:'#f03d52',p:'#ce92fa',d:'#67388c'};
+function drawEnemy(e){
+ if(e.dead){
+  const age=clock-e.dead;
+  if(age<22)for(let j=-2;j<=2;j++)rect(e.x+j*age*.6,e.y-age+Math.abs(j)*3,3,3,'#fff498');
+  return;
+ }
+ if(e.type===3)rect(e.x,0,1,Math.max(0,Math.round(e.y-5)),'#fffadd');
+ const bob=Math.floor(clock/(e.type===2?4:10))%2;
+ ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
+ if(e.type===0&&Math.cos(clock*(1+stage*.025)/36)>0)ctx.scale(-1,1);
+ sprite(critters[e.type],paints,-11,-8-bob);
+ if(e.type===2&&bob)rect(-6,-12,10,4,'#fff9ef');
+ if(e.type===1){rect(-4,-5,2,2,'#fff');rect(-3,2,2,3,ink);rect(3,2,2,3,ink)}
+ ctx.restore();
+}
+function marker(i){
+ const [a,b]=platforms[i],active=checkpoint>=i;
+ rect(a+24,b-36,2,36,ink);
+ rect(a+26,b-34,17,13,active?'#128869':'#623d72');
+ sprite(active?['....w','...w.','w.w..','.w...']:['..w..','..ww.','wwwww','..ww.','..w..'],{w:'#fff5bd'},a+29,b-32);
+}
 function drawLily(){
  if(state!=='hurt'){wolf(x,y,face);return}
  const p=1-wait/hurtTime;
@@ -401,21 +495,34 @@ function drawLily(){
 }
 function draw(){
  rect(0,0,480,270,'#b080ac');
- if(bg.naturalWidth)ctx.drawImage(bg,0,0,480,270);
+ if(bg.naturalWidth){
+  const span=bg.naturalHeight*480/270;
+  const pan=(bg.naturalWidth-span)*camera/endOffset;
+  ctx.drawImage(bg,Math.round(pan),0,span,bg.naturalHeight,0,0,480,270);
+ }
  if(stage)rect(0,0,480,270,['#82437144','#fa73502b','#39248755','#25589242','#bf35704d'][stage%5]);
  for(let i=0;i<35;i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
- platforms.forEach(terrain);
+ ctx.save();ctx.translate(-camera,0);
+ platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
+ marker(4);marker(8);
+ enemies.forEach(drawEnemy);
  for(const [a,b] of hazards)obstacle(a,b);
+ ctx.save();ctx.translate(endOffset,0);
  const finish=platforms.at(-1)[1];
  rect(457,finish-58,3,58,ink);rect(436,finish-57,22,16,'#cf2858');
  heart(447,finish-49);
- for(const h of items)if(!h.got)heart(h.x,h.y+3*Math.sin(t/16+h.x),true,true);
- wolf(438,finish,-1,true);drawLily();
- if(['hug','end','win'].includes(state))heart(426,y-42+Math.sin(t/8)*3,true,true);
+ ctx.restore();
+ for(const h of items)if(!h.got&&Math.abs(h.x-camera-240)<255)heart(h.x,h.y+3*Math.sin(t/16+h.x),true,true);
+ wolf(endOffset+438,finish,-1,true);drawLily();
+ if(['hug','end','win'].includes(state))heart(endOffset+426,y-42+Math.sin(t/8)*3,true,true);
+ ctx.restore();
+ rect(166,16,137,4,ink);
+ rect(167,17,Math.round(135*x/(endOffset+414)),2,'#ffa1b1');
+ for(const i of [4,8])rect(165+Math.round(135*platforms[i][0]/(endOffset+414)),14,4,8,checkpoint>=i?'#83f3aa':'#ffe7bd');
  rect(8,7,147,22,ink);rect(10,9,143,18,'#fff1d3');
  ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
  ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);
- heart(100,18);ctx.fillText(score+' / 3',115,22);
+ heart(100,18);ctx.fillText(score+' / '+items.length,115,22);
  for(let i=0;i<3;i++)heart(318+i*18,18,i<lives);
  if(state==='hurt'&&!reduced?.matches){
   ctx.save();ctx.globalAlpha=wait/hurtTime;

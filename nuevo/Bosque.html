@@ -16,6 +16,7 @@ button:active,.held{background:#b44970}
 section{position:relative;isolation:isolate}
 canvas{display:block;width:100%;image-rendering:pixelated;box-shadow:0 0 0 3px #f8aaba,0 16px 45px #190c2644}
 #panel{position:absolute;inset:0;background:#32183266;display:grid;place-content:center;justify-items:center;gap:8px;text-shadow:0 2px 4px #36142e}
+#info{font-size:clamp(12px,2vw,16px)}
 #panel[hidden]{display:none}
 strong{font:bold clamp(21px,4vw,40px) Georgia}
 #go{padding:6px 24px;background:#ffccbb;color:#55233f;border-color:#fff2ca;font-size:17px}
@@ -45,9 +46,9 @@ main:has(.lost) footer button{visibility:hidden}
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
 <section>
 <canvas width="480" height="270" aria-label="Ayuda a Lily a llegar a Leo saltando de plataforma en plataforma"></canvas>
-<div id="panel" aria-live="polite"><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 30 corazones · Evita las espinas</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button></div>
+<div id="panel" aria-live="polite"><strong id="title">Encuentra a Leo</strong><span id="info">10 niveles · 90 corazones<br>Pisa orugas y hongos. Esquiva abejas y arañas.</span><button id="go">Jugar</button><button id="again" hidden>Desde el nivel 1</button></div>
 </section>
 <footer><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><small>← → o A D para moverte · Espacio para saltar · Esc para pausar</small><button id="jump">Saltar ↑</button></footer>
 </main>
-<script src="bosque.js?v=13"></script>
+<script src="bosque.js?v=14"></script>
 </html>
