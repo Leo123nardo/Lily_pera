@@ -232,8 +232,152 @@ function hillEffects(){
  }
  if(slow)for(let j=0;j<5;j++)rect(x+13*Math.cos(j+clock/9),y-5-j*4,3,3,'#d285ff');
 }
+const windSheet=new Image();
+const windFrames=[
+ [27,134,290,112],[350,53,266,237],[638,125,266,100],[937,58,290,217],
+ [43,348,249,237],[364,352,260,236],[688,369,174,199],[912,373,342,198],
+ [42,655,249,205],[323,669,289,222],[647,670,269,209],[925,687,313,171],
+ [29,959,263,234],[311,984,291,206],[632,964,289,213],[944,976,269,195]
+];
+function windSprite(id,a,b,w,h){
+ if(windSheet.naturalWidth)ctx.drawImage(windSheet,...windFrames[id],a,b,w,h);
+ else rect(a,b,w,h,'#90553d');
+}
+function windLine(a,b,c,d,color){
+ ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineWidth=1.5;ctx.strokeStyle=color;ctx.stroke();
+}
+function windTile(a,b,w,i){
+ const p=platforms[i],f=reduced?.matches?0:clock;
+ ctx.save();ctx.translate(Math.round(a+w/2),Math.round(b));
+ if(i%4===0){
+  const n=Math.ceil(w/92),size=w/n;
+  for(let j=0;j<n;j++)windSprite(3,-w/2+j*size-(j?5:0),-13,size+(j?5:0)+(j<n-1?5:0),50);
+ }else if(i<4){
+  if(p.off){
+   const age=clock-p.fell;
+   if(age<22){ctx.globalAlpha=1-age/22;windSprite(0,-w/2,age*age*.16,w,14)}
+   ctx.restore();return;
+  }
+  const shake=p.crack>40&&f?Math.sin(f*2):0;
+  ctx.translate(shake,0);
+  for(const side of [-1,1]){
+   rect(side*(w/2-3)-1,-13,3,15,'#672d32');
+   windLine(side*(w/2-3),-12,0,-7,'#936035');
+  }
+  ctx.save();ctx.translate(-w/2+1,-29);
+  if(p.goingLeft)ctx.scale(-1,1);
+  windSprite(5,-2,0,16+2*Math.sin(f/7),18);ctx.restore();
+  windSprite(0,-w/2,-1,w,14);
+  if(p.crack>40)rect(-w/2,0,w,2,'#ff9a48');
+ }else if(i<8){
+  const sway=3*Math.sin(f/29+i);
+  for(const side of [-1,1])windLine(sway,-45,side*(w/2-6),3,'#74452d');
+  windSprite(1,sway-11,-63,34,24);
+  windSprite(2,-w/2,-1,w,13);
+ }else{
+  ctx.save();ctx.translate(0,27);ctx.rotate(reduced?.matches?0:p.angle||0);
+  windSprite(4,-10,-10,20,20);ctx.restore();
+  windSprite(3,-w/2,-7,w,27);
+ }
+ if(fade){ctx.globalAlpha=fade*.8;rect(-w*.4,0,w*.8,1,'#aaffff');rect(-w*.32,-2,2,4,'#fff8bc')}
+ ctx.restore();
+}
+function windMove(p,i,a,b,dx,period){
+ const phase=clock*2*Math.PI/period+i*2;
+ const nx=a+dx*Math.sin(phase);
+ p.goingLeft=Math.cos(phase)<0;
+ const ny=b+(i<4?2:i<8?6:9)*Math.sin(phase);
+ if(i>8)p.angle=(p.angle||0)+.12-.09*Math.cos(phase);
+ if(i===2){
+  p.crack=p.crack||0;
+  if(ride===p&&++p.crack>=70){
+   p.off=true;p.fell=clock;ride=null;ground=false;grace=0;
+  }
+  if(p.off&&clock-p.fell>=105){p.off=false;p.crack=0}
+ }
+ if(ride===p){x+=nx-p[0];y+=ny-p[1]}
+ p[0]=nx;p[1]=ny;p.item.x=nx+p[2]/2;p.item.y=ny-(i===3?36:29);
+}
+function windPatrol(e){
+ const id=e.wind,deck=platforms[e.tile];
+ const baseX=e.home,baseY=deck[1]-9;
+ if(e.rest>0)e.rest--;
+ if(e.attackAt===undefined&&!e.rest&&Math.abs(x-baseX)<145&&clock>=safeUntil&&(clock+id*29)%75<26){
+  e.attackAt=clock+29;
+ }
+ const age=clock-e.attackAt;
+ e.warning=age<0;
+ e.attack=age>=0&&age<36;
+ e.guard=id===12&&e.attack&&age<18;
+ const travel=e.attack?Math.sin(Math.PI*age/36):0;
+ const bob=Math.sin(clock/20+id);
+ e.x=baseX;e.y=baseY;
+ if(id===9){
+  const left=platforms[3],u=(1-Math.cos(clock*Math.PI/108))/2;
+  e.x=(left[0]+left[2]/2)*(1-u)+baseX*u;
+  e.y=(left[1]-9)*(1-u)+baseY*u-43*4*u*(1-u);
+  e.jumping=u>.04&&u<.96;
+ }else if(id===12){
+  e.y=baseY;
+ }else{
+  e.y-=(id===7?78:96)+6*bob;
+  if(id===11)e.y-=9*Math.sin(clock/12);
+ }
+ // Track the player until launch, then commit so the attack can be dodged.
+ if(!e.attack||age===0)e.dir=x<e.x?-1:1;
+ if(age===0){
+  e.range=Math.min(id===12?68:86,Math.abs(x-e.x)+14);
+  e.targetY=Math.max(e.y-24,Math.min(e.y+89,y-14));
+  if(id===9){
+   const dx=x-e.x;
+   shots.push({x:e.x+e.dir*9,y:e.y-5,vx:e.dir*Math.min(3.6,Math.max(1.3,Math.abs(dx)/42)),vy:(y-10-e.y)/42-2.58,life:62});
+  }
+ }
+ if(e.attack){
+  if(id===7){
+   if(!ground&&Math.abs(x-e.x)<110&&(x-e.x)*e.dir>=0)breeze=e.dir*.46;
+  }else if(id!==9){
+   e.x+=e.dir*e.range*travel;
+   if(id===8||id===11)e.y+=(e.targetY-e.y)*travel;
+   if(id===10)e.y+=Math.max(-18,Math.min(41,e.targetY-e.y))*Math.min(1,age/7,(36-age)/7);
+  }
+ }
+ if(age>=36){e.attackAt=undefined;e.rest=id===12?92:81}
+}
+function windEnemy(e){
+ const id=e.wind, f=reduced?.matches?0:clock;
+ ctx.scale(e.dir,1);
+ if(e.warning){
+  rect(-3,-25,7,12,ink);rect(-1,-24,3,6,'#ffed64');rect(-1,-17,3,3,'#ffed64');
+  sprite(['p.','pp','p.'],{p:'#ffac31'},12,-6,2);
+ }
+ if(id===7){
+  windSprite(7,-12,-11,34,20);
+  if(e.attack)for(let j=0;j<10;j++)rect(12+(f*3+j*9)%86,j*6,10,2,'#ccffff');
+  return;
+ }
+ const frame=id===8&&e.attack?15:id===9&&e.jumping?14:id===12&&(e.attack||e.warning)?13:id;
+ const air=id===8||id===10||id===11;
+ const h=air?18+4*Math.sin(f/(id===10?1.3:3)):e.warning?17:22;
+ const w=id===12?29:air?28:24;
+ windSprite(frame,-w/2,10-h,w,h);
+ if(id===12&&e.warning)rect(-14-(f%9),6,5,2,'#ffe89b');
+}
+function windShots(){
+ breeze=0;
+ shots=shots.filter(b=>{
+  b.x+=b.vx;b.y+=b.vy;b.vy+=.125;
+  return --b.life>0&&b.y<260;
+ });
+}
 function populate(){
  enemies=[];
+ if(stage===3){
+  for(const [wind,tile,dx] of [[8,1,52],[9,4,84],[10,5,35],[7,7,35],[12,8,136],[11,10,12]]){
+   enemies.push({wind,tile,type:0,home:platforms[tile][0]+dx});
+  }
+  return;
+ }
  if(stage===2){
   for(const [hill,tile,dx,phase] of [[8,3,26,0],[9,4,130,82],[10,5,27,11],[11,6,26,90],[12,9,20,55]]){
    enemies.push({hill,tile,type:0,home:platforms[tile][0]+dx,phase});
@@ -391,6 +535,7 @@ function riverPatrol(e){
  }
 }
 function patrol(){
+ if(stage===3)windShots();
  if(stage===2)hillAir();
  if(stage===1){
   shots=shots.filter(b=>{
@@ -403,6 +548,7 @@ function patrol(){
  }
  for(const e of enemies){
   if(e.dead)continue;
+  if(e.wind){windPatrol(e);continue}
   if(e.hill){hillPatrol(e);continue}
   if(!stage){cherryPatrol(e);continue}
   if(e.river){riverPatrol(e);continue}
@@ -421,7 +567,8 @@ function patrol(){
  }
 }
 function contact(prev){
- if(stage<=2&&clock<safeUntil)return false;
+ if(stage<=3&&clock<safeUntil)return false;
+ if(stage===3&&shots.some(b=>Math.hypot(b.x-x,b.y-y+14)<11)){hurt(Math.sign(shots[0].vx));return true}
  if(stage===1){
   const hit=shots.findIndex(b=>Math.hypot(b.x-x,b.y-y+13)<12);
   if(hit>=0){
@@ -432,7 +579,7 @@ function contact(prev){
   }
  }
  for(const e of enemies){
-  if(e.dead||e.hidden||Math.abs(x-e.x)>15||y<e.y-9||y>e.y+32)continue;
+  if(e.dead||e.hidden||Math.abs(x-e.x)>(e.wind?12:15)||y<e.y-9||y>e.y+(e.wind?26:32))continue;
   if((!stage||e.type<2||e.river==="dragonfly")&&!e.guard&&v>0&&prev<=e.y-3){
    sound.fx("enemy");e.dead=clock;v=-5.5;ground=false;ride=null;grace=0;
   }else if(e.river==='otter'){
@@ -460,6 +607,7 @@ function moveScenery(){
  platforms.forEach((p,i)=>{
   const [a,b,,dx,dy,period]=levels[stage][i];
   p.oldY=p[1];
+  if(stage===3&&i%4){windMove(p,i,a,b,dx,period);return}
   if(stage===2&&i%4){hillMove(p,i,a,b);return}
   const kind=platformKind(i);
   if(kind==='blink')p.off=(clock+i*31)%240>=180&&ride!==p;
@@ -731,7 +879,7 @@ function tick(){
  if(dir)face=dir;
  const ice=stage===1&&ground&&(previousRide===platforms[9]||previousRide===platforms[11]);
  drift=ice?drift*.83+dir*2.35*.17:drift*.88;
- const speed=stage===2?dir*(slow?2.04:2.35)+breeze:ice?drift:dir*2.35+(stage===1&&!ground?drift*.45:0);
+ const speed=stage===3?dir*2.35+breeze:stage===2?dir*(slow?2.04:2.35)+breeze:ice?drift:dir*2.35+(stage===1&&!ground?drift*.45:0);
  x=Math.min(worldWidth-11,Math.max(11,x+speed));
  follow();
  if(ground)grace=6;else grace--;
@@ -987,6 +1135,7 @@ function log(a,b,w,dx,dy){
 }
 const flora={p:'#ff78a2',w:'#fff3d7',r:'#d13274',y:'#ffd242',l:'#bbdc43',g:'#4a903c',d:'#245442'};
 function terrain([a,b,w,dx,dy],i){
+ if(stage===3&&windSheet.naturalWidth)return windTile(a,b,w,i);
  if(stage===2&&hillSheet.naturalWidth)return hillTile(a,b,w,i);
  if(stage===1&&riverSheet.naturalWidth)return riverTile(a,b,w,i);
  if(!stage&&cherrySheet.naturalWidth)return cherryGround(a,b,w,i);
@@ -1109,6 +1258,7 @@ const spider=[
 const glitter=['..w..','.wyw.','wylyw','.wyw.','..w..'];
 const leaf=['...ll','..lgg','.lggs','lggs.','ss...'];
 function enemyArt(e){
+ if(e.wind)return windEnemy(e);
  if(e.hill)return hillEnemy(e);
  if(e.river&&riverSheet.naturalWidth)return riverCreature(e);
  if(!stage&&cherrySheet.naturalWidth)return cherryEnemy(e);
@@ -1935,6 +2085,7 @@ function draw(){
  enemies.forEach(drawEnemy);
  if(stage===1)riverEffects();
  if(stage===2)hillEffects();
+ if(stage===3)for(const b of shots)windSprite(6,b.x-5,b.y-6,10,12);
  for(const [a,b] of hazards)obstacle(a,b);
  ctx.save();ctx.translate(endOffset,0);
  const finish=platforms.at(-1)[1];
@@ -2089,7 +2240,7 @@ const sceneAssets=[
  [[bg,'pradera.png'],[moonlight,'pradera-luna.png'],[cherrySheet,'pradera-sprites.png']],
  [[riverArt,'rio.png?v=29'],[riverMoon,'rio-luna.png'],[riverSheet,'rio-sprites.png']],
  [[hills,'colinas.png'],[hillsMoon,'colinas-luna.png'],[hillSheet,'colinas-sprites.png']],
- [[windArt,'viento.png'],[windArtMoon,'viento-luna.png']],
+ [[windArt,'viento.png'],[windArtMoon,'viento-luna.png'],[windSheet,'viento-sprites.png']],
  [[caveArt,'gruta.png'],[caveArtMoon,'gruta-luna.png']],
  [[gardenArt,'jardin.png'],[gardenArtMoon,'jardin-luna.png']],
  [[fallsArt,'cascadas.png'],[fallsArtMoon,'cascadas-luna.png']],
