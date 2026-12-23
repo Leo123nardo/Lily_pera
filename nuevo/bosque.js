@@ -144,6 +144,30 @@ function creatureDetails(e){
   }
  }
 }
+// Feet stay on the original baseline. Each pair lifts on a different beat.
+function enemyStride(sheet,box,w,h,base,phase,count,depth,reach){
+ const [u,v,sw,sh]=box,cut=Math.round(sh*(1-depth)),top=h*cut/sh;
+ ctx.drawImage(sheet,u,v,sw,cut,-w/2,base-h,w,top);
+ for(let i=0;i<count;i++){
+  const a=phase+i*(count===2?Math.PI:1.7);
+  const lift=Math.max(0,Math.sin(a));
+  const start=Math.round(sw*i/count),end=Math.round(sw*(i+1)/count);
+  const dx=Math.cos(a)*reach;
+  ctx.drawImage(sheet,u+start,v+cut,end-start,sh-cut,
+   -w/2+w*start/sw+dx,base-h+top-.25,w*(end-start)/sw,h-top+.25-lift*1.35);
+ }
+}
+// Eyelids are positioned relative to the face in each original pose.
+function enemyBlink(e,w,h,base,color,ax,ay,bx,by){
+ if(reduced?.matches||e.warning||e.warn||e.attack||e.guard||e.throwing||e.leaping||e.jumping)return;
+ if((clock+Math.floor(e.home||0))%157>=7)return;
+ function lid(px,py){
+  const u=w*(px-.5),v=base-h*(1-py);
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(u,v,1.48,1.57,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#3d1b32';ctx.fillRect(u-1.15,v,2.3,.65);
+ }
+ lid(ax,ay);if(bx)lid(bx,by);
+}
 function cherryEnemy(e){
  const time=reduced?.matches?0:clock;
  ctx.save();
@@ -157,7 +181,13 @@ function cherryEnemy(e){
  const w=e.type===0&&e.attack?26:e.type===2?22:24;
  const bob=e.guard?0:Math.sin(time/(e.type===2?1.6:4))*1.1;
  if(e.attack&&e.type===2)rect(8,-1,9,2,'#fff2a8');
- cherryFrame(3+e.type+(e.attack?3:0),-w/2,9-h+bob,w,h-bob);
+ if(e.type===1&&!e.guard&&time){
+  enemyStride(cherrySheet,cherryFrames[4],w,h,9,time/(e.warn?1.6:4),2,.14,1.2);
+  enemyBlink(e,w,h,9,'#ffdfbf',.17,.65,.38,.66);
+ }else{
+  cherryFrame(3+e.type+(e.attack?3:0),-w/2,9-h+bob,w,h-bob);
+  if(!e.type)enemyBlink(e,w,h-bob,9,'#fa86ae',.50,.65,.79,.64);
+ }
  ctx.restore();
 }
 const hillSheet=new Image();
@@ -295,7 +325,12 @@ function hillEnemy(e){
  let w=id===10?22+9*Math.cos(time*.35):id===15?33:25;
  if((id===8&&!e.right)||(id!==8&&e.right))ctx.scale(-1,1);
  if(id===14)ctx.rotate(time*.09);
- hillImage(id,-w/2,9-h,w,h);
+ if(time&&hillSheet.naturalWidth&&(id===8||id===11)){
+  enemyStride(hillSheet,hillFrames[id],w,h,9,time/(id===8?3:4),4,id===8?.15:.13,.85);
+ }else hillImage(id,-w/2,9-h,w,h);
+ if(id===8)enemyBlink(e,w,h,9,'#fff0db',.68,.60,.87,.57);
+ if(id===11)enemyBlink(e,w,h,9,'#fff0ca',.10,.57,.31,.55);
+ if(id===9)enemyBlink(e,w,h,9,'#ffe4bb',.34,.54,.49,.51);
 }
 function hillEffects(){
  for(const b of pollen)for(let j=0;j<15;j++){
@@ -433,7 +468,13 @@ function windEnemy(e){
  const air=id===8||id===10||id===11;
  const h=air?18+4*Math.sin(f/(id===10?1.3:3)):e.warning?17:22;
  const w=id===12?29:air?28:24;
- windSprite(frame,-w/2,10-h,w,h);
+ if(f&&windSheet.naturalWidth&&id===12&&(e.attack||e.warning)){
+  enemyStride(windSheet,windFrames[frame],w,h,10,f/(e.attack?1.65:2.6),2,.16,e.attack?1.8:.9);
+ }else{
+  if(f&&id===9&&e.warning)ctx.rotate(-.10+.06*Math.sin(f*.45));
+  windSprite(frame,-w/2,10-h,w,h);
+  if(frame===9)enemyBlink(e,w,h,10,'#f4a450',.67,.34);
+ }
  if(id===12&&e.warning)rect(-14-(f%9),6,5,2,'#ffe89b');
 }
 function windShots(){
@@ -557,7 +598,18 @@ if(e.river==='dragonfly'&&flap(e,4,x<e.x?-1:1)){ctx.restore();return}
   case 'slime':id=e.warning?13:9;w=23;h=e.warning?14:22+bob;break;
   case 'otter':id=e.throwing?14:10;w=26;h=23+bob;break;
  }
- riverFrame(id,-w/2,8-h,w,h);ctx.restore();
+ if(time&&e.river==='crab'){
+  const raised=e.guard||(e.warning&&time%12<6);
+  enemyStride(riverSheet,riverFrames[raised?12:8],w,raised?21+bob:15+bob,8,time/3,2,.16,.85);
+ }else{
+  if(time&&e.warning&&e.river==='otter')ctx.rotate(.09*Math.sin(time*.55));
+  if(time&&e.warning&&e.river==='frog')h+=Math.sin(time*.65)*1.5;
+  riverFrame(id,-w/2,8-h,w,h);
+  if(id===6)enemyBlink(e,w,h,8,'#aaca24',.52,.40,.23,.34);
+  if(id===10)enemyBlink(e,w,h,8,'#bc794d',.24,.26,.47,.26);
+  if(id===9)enemyBlink(e,w,h,8,'#48d9df',.40,.68,.64,.68);
+ }
+ ctx.restore();
 }
 function riverPatrol(e){
  const wave=Math.sin;
