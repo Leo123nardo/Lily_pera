@@ -4,7 +4,7 @@ const ctx=document.querySelector('canvas').getContext('2d');
 ctx.scale(2,2);
 const bg=new Image();
 bg.src='pradera.png';
-const stride=540;let endOffset=stride*2,worldWidth=endOffset+480;
+const stride=540,endOffset=stride*2,worldWidth=endOffset+480;
 const chapterNames=["Pradera de cerezos","Río de los cerezos","Colinas de flores","Puentes del viento","Gruta de cristal","Jardín de hongos","Cascadas escondidas","Bosque de luciérnagas","Ruinas del corazón","El camino hacia Leo"];
 const chapterColors=["#ffb9cb","#72c9e8","#f7cf75","#b7e6df","#a69ae8","#f0a078","#70c6d5","#b5a3e9","#d6a38d","#ff9bb8"];
 const levels=[[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]],[[0,205,88],[125,205,58],[218,205,53],[311,205,48],[390,205,238],[665,180,58],[758,205,53],[851,180,48],[930,205,238],[1205,205,58],[1298,180,53],[1391,205,48],[1470,205,90]],[[0,220,88],[125,190,58],[218,155,53],[311,120,48],[390,90,238],[665,125,58],[758,160,53],[843,195,72],[930,220,238],[1205,190,58],[1298,155,53],[1391,120,48],[1470,100,90]],[[0,200,88],[125,175,55,15,0,197],[218,175,50,15,0,214],[311,175,45,15,0,231],[390,200,238],[665,175,55,15,0,210],[758,150,50,15,0,227],[851,175,45,15,0,184],[930,200,238],[1205,175,55,15,0,223],[1298,175,50,15,0,180],[1391,150,45,15,0,197],[1470,175,90]],[[0,130,88],[125,165,55],[218,200,50,10,12,214],[311,220,45],[390,200,238],[665,165,55,10,12,210],[758,130,50],[851,165,45],[930,200,238],[1205,220,55],[1298,185,50],[1391,150,45,10,12,197],[1470,120,90]],[[0,205,88],[125,155,55,10,12,197],[218,205,50],[311,155,45],[390,205,238],[665,155,55],[758,205,50],[851,155,45,10,12,184],[930,205,238],[1205,155,55],[1298,205,50,10,12,180],[1391,155,45],[1470,205,90]],[[0,220,88],[125,180,52,0,18,197],[218,140,47,0,18,214],[311,100,42,0,18,231],[390,80,238],[665,120,52,0,18,210],[758,160,47,0,18,227],[851,200,42,0,18,184],[930,220,238],[1205,180,52,0,18,223],[1298,140,47,0,18,180],[1391,100,42,0,18,197],[1470,80,90]],[[0,180,88],[125,150,52],[218,180,47,10,12,214],[311,150,42],[390,180,238],[665,210,52,10,12,210],[758,180,47],[851,210,42],[930,180,238],[1205,150,52],[1298,180,47],[1391,150,42,10,12,197],[1470,180,90]],[[0,205,88],[125,165,52,10,12,197],[218,125,47],[311,165,42],[390,205,238],[665,165,52],[758,205,47],[851,165,42,10,12,184],[930,205,238],[1205,165,52],[1298,125,47,10,12,180],[1391,165,42],[1470,205,90]],[[0,210,88],[125,175,49],[218,140,44],[311,105,39,10,12,231],[390,125,238],[665,165,49],[758,205,44,10,12,227],[851,165,39],[930,125,238],[1205,165,49,10,12,223],[1298,125,44],[1391,165,39],[1470,125,90]]];
@@ -298,15 +298,12 @@ function menu(){
  mode('ready','Bosque de corazones','♥ '+collected.size+' / 90 · Lily & Leo',unlocked?'Continuar · Nivel '+(unlocked+1):'Jugar');
 }
 function spawn(){
- if(!stage)meadow.reset();
  safeUntil=clock+75;drift=0;shots=[];ripples=[];
  idleTicks=0;
  ride=platforms[checkpoint];held.clear();x=ride[0]+(checkpoint?32:47);y=ride[1];follow();v=0;ground=true;grace=5;buffer=0;face=1;
 }
 function setup(){
- clock=0;endOffset=stride*2;worldWidth=endOffset+480;
- if(!stage){meadow.build();checkpoint=score=0;lives=3;spawn();patrol();return}
- platforms=levels[stage].map(p=>p.slice());
+ clock=0;platforms=levels[stage].map(p=>p.slice());
  checkpoint=0;populate();
  items=platforms.filter((_,i)=>i%4).map((p,j)=>{
   p.item={id:stage*9+j,x:p[0]+p[2]/2,y:p[1]-29};
@@ -392,7 +389,6 @@ function tick(){
   else mode('win','¡Encontraste a Leo!',score+' de '+items.length+' corazones','Nivel '+(stage+2));
  }
  if(state!=='play')return;
- if(!stage)return meadow.play();
  moveScenery();
  const previousRide=ride;ride=null;
  const inputs=[...held.values()];
@@ -580,7 +576,6 @@ function wolf(X,Y,dir,leo=false){
  const bob=reduced?.matches?0:Math.sin((t+(leo?29:0))/18)*.6;
  ctx.save();
  ctx.translate(Math.round(X),Math.round(Y));
- if(!stage&&!leo&&meadow.slide&&!hurt)ctx.scale(1.14,.59);
  if(!hurt&&(leo||ground))rect(-11,-2,22,3,'#31143255');
  if(hurt&&!reduced?.matches)ctx.rotate(recoil*.32*Math.sin(Math.PI*wait/hurtTime));
  if(!leo)ctx.scale(dir,1);
@@ -1585,12 +1580,9 @@ function draw(){
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- ctx.save();ctx.translate(-camera,stage?0:-Math.round(meadow.py));
- if(!stage)meadow.draw();
- else {
+ ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
- }
  enemies.forEach(drawEnemy);
  if(stage===1)riverEffects();
  for(const [a,b] of hazards)obstacle(a,b);
@@ -1614,8 +1606,7 @@ function draw(){
  ctx.restore();
  rect(166,16,137,4,ink);
  rect(167,17,Math.round(135*x/(endOffset+414)),2,'#ffa1b1');
- if(!stage)meadow.label();
- for(const i of stage?[4,8]:meadow.flags.slice(1))rect(165+Math.round(135*platforms[i][0]/(endOffset+414)),14,4,8,checkpoint>=i?'#83f3aa':'#ffe7bd');
+ for(const i of [4,8])rect(165+Math.round(135*platforms[i][0]/(endOffset+414)),14,4,8,checkpoint>=i?'#83f3aa':'#ffe7bd');
  rect(8,7,147,22,ink);rect(10,9,143,18,'#fff1d3');
  ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
  ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);ctx.font='bold 11px Georgia';rect(8,31,Math.ceil(ctx.measureText(chapterNames[stage]).width)+12,15,'#392038');ctx.fillStyle='#fff1d3';ctx.fillText(chapterNames[stage],14,42);ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
