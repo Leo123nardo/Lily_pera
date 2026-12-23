@@ -8,6 +8,8 @@ const stride=540,endOffset=stride*2,worldWidth=endOffset+480;
 const chapterNames=["Pradera de cerezos","Río de los suspiros","Colinas de flores","Puentes del viento","Gruta de cristal","Jardín de hongos","Cascadas escondidas","Bosque de luciérnagas","Ruinas del corazón","El camino hacia Leo"];
 const chapterColors=["#ffb9cb","#72c9e8","#f7cf75","#b7e6df","#a69ae8","#f0a078","#70c6d5","#b5a3e9","#d6a38d","#ff9bb8"];
 const levels=[[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]],[[0,205,88],[125,205,58],[218,205,53],[311,205,48],[390,205,238],[665,180,58],[758,205,53],[851,180,48],[930,205,238],[1205,205,58],[1298,180,53],[1391,205,48],[1470,205,90]],[[0,220,88],[125,190,58],[218,155,53],[311,120,48],[390,90,238],[665,125,58],[758,160,53],[851,195,48],[930,220,238],[1205,190,58],[1298,155,53],[1391,120,48],[1470,100,90]],[[0,200,88],[125,175,55,15,0,197],[218,175,50,15,0,214],[311,175,45,15,0,231],[390,200,238],[665,175,55,15,0,210],[758,150,50,15,0,227],[851,175,45,15,0,184],[930,200,238],[1205,175,55,15,0,223],[1298,175,50,15,0,180],[1391,150,45,15,0,197],[1470,175,90]],[[0,130,88],[125,165,55],[218,200,50,10,12,214],[311,220,45],[390,200,238],[665,165,55,10,12,210],[758,130,50],[851,165,45],[930,200,238],[1205,220,55],[1298,185,50],[1391,150,45,10,12,197],[1470,120,90]],[[0,205,88],[125,155,55,10,12,197],[218,205,50],[311,155,45],[390,205,238],[665,155,55],[758,205,50],[851,155,45,10,12,184],[930,205,238],[1205,155,55],[1298,205,50,10,12,180],[1391,155,45],[1470,205,90]],[[0,220,88],[125,180,52,0,18,197],[218,140,47,0,18,214],[311,100,42,0,18,231],[390,80,238],[665,120,52,0,18,210],[758,160,47,0,18,227],[851,200,42,0,18,184],[930,220,238],[1205,180,52,0,18,223],[1298,140,47,0,18,180],[1391,100,42,0,18,197],[1470,80,90]],[[0,180,88],[125,150,52],[218,180,47,10,12,214],[311,150,42],[390,180,238],[665,210,52,10,12,210],[758,180,47],[851,210,42],[930,180,238],[1205,150,52],[1298,180,47],[1391,150,42,10,12,197],[1470,180,90]],[[0,205,88],[125,165,52,10,12,197],[218,125,47],[311,165,42],[390,205,238],[665,165,52],[758,205,47],[851,165,42,10,12,184],[930,205,238],[1205,165,52],[1298,125,47,10,12,180],[1391,165,42],[1470,205,90]],[[0,210,88],[125,175,49],[218,140,44],[311,105,39,10,12,231],[390,125,238],[665,165,49],[758,205,44,10,12,227],[851,165,39],[930,125,238],[1205,165,49,10,12,223],[1298,125,44],[1391,165,39],[1470,125,90]]];
+// Río: tres tramos con nueve corazones y dos puntos de control.
+levels[1]=[[0,205,88],[125,198,58,10,3,210],[218,190,53,12,3,230],[311,200,48,9,2,190],[390,205,238],[665,195,58],[758,180,53],[851,195,48],[930,205,238],[1205,182,58],[1298,160,53],[1391,180,48],[1470,195,90]];
 const traps=[[],[],[],[],[[180,125,23,180],[720,125,23,201]],[[180,125,28,180],[720,125,28,201]],[[180,110,18,180],[720,110,18,201]],[[180,125,23,180],[720,125,23,201],[1260,125,23,222],[1445,125,23,243]],[[180,125,28,180],[720,125,28,201],[1260,125,28,222],[1445,125,28,243]],[[180,125,18,180],[720,125,18,201],[1260,125,18,222],[1445,125,18,243]]];
 let enemies,checkpoint,camera;
 function follow(){
@@ -15,6 +17,10 @@ function follow(){
 }
 function populate(){
  enemies=[];
+ if(stage===1){
+  enemies.push({type:1,river:'frog',home:505,floor:205},{type:0,river:'crab',home:1045,floor:205},{type:2,river:'dragonfly',home:1360,floor:128},{type:4,river:'fish',home:731,floor:250});
+  return;
+ }
  for(const i of [4,8]){
   const [a,b]=platforms[i];
   const type=stage===5?1:stage===0?0:(stage+i/4)%2;
@@ -38,7 +44,11 @@ function patrol(){
    e.x+=25*Math.sin(f/31);
    e.y+=43*Math.sin(f/19);
   }
-  if(e.type===3)e.y-=108*(1+Math.cos(f/29))/2;
+  if(e.type===4){
+  const phase=(clock%180)/180;
+  e.y=phase<.28?250:phase<.72?250-110*Math.sin((phase-.28)/.44*Math.PI):250;
+ }
+ if(e.type===3)e.y-=108*(1+Math.cos(f/29))/2;
  }
 }
 function contact(prev){
@@ -53,6 +63,7 @@ function contact(prev){
 let clock,ride,hazards;
 function platformKind(i){
  if(i%4===0)return '';
+ if(stage===1&&i>=5&&i<=7)return 'lilyPad';
  if(stage===5&&i%2===1)return 'spring';
  if(stage===7&&i%4===2)return 'blink';
  if(stage===8&&i%4===1)return 'crumble';
@@ -66,9 +77,9 @@ function moveScenery(){
   p.oldY=p[1];
   const kind=platformKind(i);
   if(kind==='blink')p.off=(clock+i*31)%240>=180&&ride!==p;
-  if(kind==='crumble'){
+  if(kind==='crumble'||kind==='lilyPad'){
    if(ride===p&&!p.off)p.crack=(p.crack||0)+1;
-   if(p.crack>=65&&!p.off){p.off=true;p.restoreAt=clock+110;ride=null;ground=false;grace=0}
+   if(p.crack>=(kind==='lilyPad'?90:65)&&!p.off){p.off=true;p.restoreAt=clock+110;ride=null;ground=false;grace=0}
    if(p.off&&clock>=p.restoreAt){p.off=false;p.crack=0}
   }
   if(!period)return;
@@ -570,6 +581,24 @@ function terrain([a,b,w,dx,dy],i){
  if(kind==='blink'&&p.off){ctx.save();ctx.globalAlpha=.22;log(a,b,w,dx,dy);ctx.restore();return}
  if(kind==='spring'){rect(a,b,w,8,'#a94e76');rect(a+3,b-5,w-6,6,'#ff9cae');rect(a+5,b+8,w-10,5,'#f8dfb5');return}
  if(kind==='crumble'&&p.off)return;
+ if(stage===1){
+  if(kind==='lilyPad'){
+   const sink=p.off?18:Math.min(5,(p.crack||0)/18);
+   ctx.save();ctx.globalAlpha=p.off?.45:1;
+   const yy=b+sink;
+   rect(a+3,yy,w-6,9,'#244b46');rect(a,yy+2,w,5,'#244b46');
+   rect(a+3,yy+1,w-6,5,'#58983f');rect(a+7,yy,w-14,3,'#a4d65d');
+   for(let j=8;j<w-6;j+=9)rect(a+j,yy+3,5,1,'#d0e889');
+   rect(a+w/2,yy,4,5,'#244b46');
+   sprite(['..wpw..','.wpppw.','wpprppw','.pwywp.','..ggg..'],flora,a+7,yy-5,1);
+   ctx.restore();return;
+  }
+  if(i>=9){
+   rect(a+2,b,w-4,13,'#343e54');rect(a,b+3,w,7,'#343e54');
+   for(let j=3;j<w-4;j+=8){rect(a+j,b+3,7,8,'#718e91');rect(a+j,b+4,5,2,'#aec3b5');rect(a+j,b,7,3,'#739b42');rect(a+j,b,4,1,'#c3e27a')}
+   return;
+  }
+ }
  log(a,b,w,dx,dy);
  if(kind==='crumble'){for(let j=8;j<w;j+=13)rect(a+j,b+2,2,7,'#41283d')}
  return;
@@ -654,6 +683,19 @@ function enemyArt(e){
  const moving=!reduced?.matches;
  const step=moving?Math.floor(clock/8)%2:0;
  const paint=(rows,a,b)=>sprite(rows,paints,a,b,1);
+ if(e.river){
+ const art={
+ frog:['....ooo..ooo....','...ogwogogwog...','..olwoollwoolo..','.olgggggggggglo.','olggyg gggyggglo'.replace(' ', 'g'),'ogghgggggggghgo','oggggooooooggggo','.osggyyyygggso..','ooggssssssggsoo.','oooo......oooo..'],
+ crab:['.orr o......orr o.'.replaceAll(' ',''),'orhro....orhro','..orro..orro..','...oooooooo...','..orhrrrrhro..','.orworrrowrro.','orrrrrrrrrrrro','..obbbbbbbbo..','.oo.o....o.oo.'],
+ fish:['......ooooo.....','..o..ociccco....','.ocoocciiccco...','occcowoccccco...','.occoooccccco...','..o..occccoo....','......oooo......'],
+ dragonfly:['..oiio....oiio..','.oiwwio..oiwwio.','..oiiio..oiiio..','....oocccoo.....','...ocwocwoco....','...occccccco....','....oocccoo.....','......oco.......','......oco.......','.......o........']
+ }[e.river];
+ if(e.river==='crab')ctx.translate(0,step);
+ if(e.river==='dragonfly'&&step)ctx.scale(1,.82);
+ if(e.river==='fish'&&e.y>230){paint(['.ii.','i..i','.ii.'],-3,-8);return}
+ paint(art,-8,-7);
+ return;
+ }
  switch(e.type){
  case 0:
   if(Math.cos(clock*(1+stage*.025)/36)>0)ctx.scale(-1,1);
@@ -813,8 +855,30 @@ function chapterBackdrop(n){
  }
  if(stage===9){const a=360-camera*.18;rect(a,111,64,104,n?'#655176':'#e2a1b6');for(const d of [0,48]){rect(a+d-8,90,24,125,n?'#77618d':'#f3b6c8');rect(a+d-11,83,30,10,n?'#9a78a2':'#c66b91')}rect(a+25,165,15,50,n?'#382b52':'#a95778')}
 }
+// Mantiene el arte original del bosque; añade un río pixelado con reflejos.
+function riverBackdrop(n){
+ const image=n?moonlight:bg;
+ if(image.naturalWidth){
+ const span=Math.min(image.naturalWidth,image.naturalHeight*480/270);
+ ctx.drawImage(image,(image.naturalWidth-span)*camera/endOffset,0,span,image.naturalHeight,0,0,480,270);
+ }else chapterBackdrop(n);
+ const water=n?['#243d62','#315b76','#477e98','#92c6d6']:['#246c78','#348e95','#65bdb7','#c1ead4'];
+ for(let y=217;y<270;y+=3)rect(0,y,480,3,water[Math.min(2,Math.floor((y-217)/18))]);
+ for(let j=0;j<110;j++){
+ const xx=((j*73-camera*.65+t*.18)%500+500)%500-10;
+ const yy=219+j*17%49,w=4+j*11%22;
+ rect(xx,yy,w,1,water[j%4]);if(j%4===0)rect(xx+3,yy+2,w/2,1,water[3]);
+ }
+ for(let j=0;j<4;j++){
+ const a=((j*193-camera*.45+960)%770)-30;
+ for(let k=0;k<12;k++){const xx=a+k*2;rect(xx,145+k%3*3,2,75,water[(k%3)+1]);rect(xx,159+(t+k*7)%49,1,8,water[3])}
+ for(let k=0;k<9;k++)rect(a-8+k*5,218+k%3*2,6,1,water[3]);
+ }
+ if(n)for(let j=0;j<15;j++){const a=((j*103-camera*.12+960)%480),b=70+j*31%135;rect(a,b,2,2,'#fff4a8')}
+}
 function draw(){
- if(stage===0){
+ if(stage===1){riverBackdrop(false);if(fade){ctx.save();ctx.globalAlpha=fade;riverBackdrop(true);ctx.restore()}}
+ else if(stage===0){
   chapterBackdrop(false);
   if(bg.naturalWidth){
    const span=Math.min(bg.naturalWidth,bg.naturalHeight*480/270);
