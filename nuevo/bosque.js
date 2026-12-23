@@ -1047,8 +1047,71 @@ function riverEffects(){
   }
  }
 }
+const hills=new Image(),hillsMoon=new Image();
+hills.src='colinas.png';
+hillsMoon.src='colinas-luna.png';
+function flowerHills(){
+ const time=reduced?.matches?0:t;
+ const pan=camera/endOffset;
+ ctx.save();
+ if(hills.naturalWidth)landscapeLayer(hills);
+ else rect(0,0,480,270,'#84cbea');
+ if(hillsMoon.naturalWidth&&fade){
+  ctx.globalAlpha=fade;
+  landscapeLayer(hillsMoon);
+ }
+ for(let i=0;i<4;i++){
+  const a=(620+i*158+time*.056-pan*24)%620-94,b=42+i*12;
+  ctx.globalAlpha=.43;
+  rect(a,b,65,1,'#fff4eb');rect(a+14,b-2,31,2,'#fff4eb');
+  rect(a+21,b-4,14,2,'#fff4eb');
+ }
+ // Match the 93% landscape crop, including its horizontal travel.
+ ctx.globalAlpha=1;
+ ctx.save();
+ ctx.translate((.795-.07*pan)*480/.93,75);
+ ctx.rotate(Math.PI/4+time*.008);
+ for(let i=0;i<4;i++){
+  ctx.rotate(Math.PI/2);
+  rect(-1,0,2,26,'#612e39');
+  rect(-3,8,1,19,'#843d31');rect(3,8,1,19,'#783731');
+  for(let j=8;j<=26;j+=3)rect(-3,j,7,1,'#b26a40');
+  rect(-2,8,1,19,'#efb764');
+ }
+ rect(-3,-3,6,6,'#562438');rect(-1,-1,3,3,'#ffcb66');
+ ctx.restore();
+ for(let i=0;i<32;i++){
+  const a=(1080+i*137-camera*.61)%540-30,b=249+i*17%28;
+  const lean=Math.sin(time*.045+a*.032)*3;
+  const petal=i%3===0?'#ffc845':fade>.5?'#ee77ff':'#ff7093';
+  ctx.globalAlpha=1;
+  for(let j=0;j<12;j++)rect(a+lean*j/12,b-j,2,2,fade>.5?'#149a96':'#438343');
+  sprite(['p..p..p','phppphp','phppphp','.ppppp.','..ppp..'],{p:petal,h:'#fff2cf'},a+lean-3,b-15,1);
+ }
+ for(let i=0;i<6;i++){
+  const a=44+i*84+25*Math.sin(time*.017+i)-pan*55;
+  const b=112+i*13%54+9*Math.sin(time*.054+i);
+  ctx.globalAlpha=.9*(1-fade);
+  const wing=Math.sin(time*.23+i)>.1?3:1;
+  for(const side of [-1,1]){
+   rect(a+side*wing-1,b-2,wing,3,i%2?'#ffe180':'#b8f7ff');
+   rect(a+side,b+1,2,2,'#c785fc');
+  }
+  rect(a,b,1,3,ink);
+ }
+ for(let i=0;i<38;i++){
+  const a=(720+i*73+time*.13-pan*86)%520-20;
+  const b=97+i*47%139+9*Math.sin(time*.03+i);
+  ctx.globalAlpha=.54+.4*Math.sin(i+time*.058);
+  rect(a,b,2,2,'#fff9b1');
+  ctx.globalAlpha*=fade*.28;
+  rect(a-2,b-2,6,6,'#fff876');
+ }
+ ctx.restore();
+}
 function draw(){
- if(stage===1)riverBackdrop();
+ if(stage===2)flowerHills();
+ else if(stage===1)riverBackdrop();
  else if(stage===0){
   if(bg.naturalWidth)landscapeLayer(bg);
   else chapterBackdrop(false);
@@ -1058,7 +1121,7 @@ function draw(){
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- if(stage>1)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
+ if(stage>2)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
