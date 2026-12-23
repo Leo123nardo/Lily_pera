@@ -1480,8 +1480,90 @@ function heartRuins(){
  }
  ctx.restore();
 }
+// Final encounter idea: darken sky, awaken guardians, shift jewel color,
+// then briefly shake the arena before the boss enters (respect reduced motion).
+const palaceArt=new Image(),palaceArtMoon=new Image();
+palaceArt.src='camino-leo.png';
+palaceArtMoon.src='camino-leo-luna.png';
+function skyPalace(){
+ const clock=reduced?.matches?0:t;
+ ctx.save();
+ if(palaceArt.naturalWidth)landscapeLayer(palaceArt);
+ else rect(0,0,480,270,'#56386c');
+ if(fade&&palaceArtMoon.naturalWidth){
+  ctx.globalAlpha=fade;
+  landscapeLayer(palaceArtMoon);
+ }
+ const scale=480/(1672*.93);
+ ctx.translate(-480*.07/.93*camera/endOffset,(270-941*scale)*.22);
+ ctx.scale(scale,scale);
+ function shine(x,y,r,color,strength){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);g.addColorStop(1,color+'00');
+  ctx.globalAlpha=strength;
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+ }
+ for(let i=0;i<10;i++){
+  ctx.save();
+  ctx.translate(i%2?1180+i*42:100+i*48,465+i%4*46);
+  ctx.scale(1,.28);
+  shine(95*Math.sin(clock/(125+i*23)+i),0,190,fade>.5?'#a5aaff':'#ffe5fb',.23);
+  ctx.restore();
+ }
+ const beat=Math.pow(.5+.5*Math.cos(clock/22),5);
+ shine(838,235,95,'#ff3886',.28+.56*beat);
+ shine(838,235,32,'#fff5f8',.12+.65*beat);
+ shine(838,358,70,'#ffbc48',.18+.38*beat);
+ for(const side of [1,-1]){
+  ctx.save();
+  if(side<0){ctx.translate(1672,0);ctx.scale(-1,1)}
+  const trail=[[235,378],[252,341],[287,315],[312,268],[328,247],[345,270],[354,293],[372,303],[382,347],[397,378]];
+  trail.forEach(([x,y],i)=>{
+   const power=Math.max(0,1-Math.abs(clock%240-35-i*12)/32);
+   shine(x,y,28,fade>.5?'#47ddff':'#ff971f',.11+.56*power);
+   shine(x,y,9,'#fffaff',.68*power);
+  });
+  [[662,530],[721,496],[753,472],[774,454],[789,441],[800,432],[810,420],[818,411],[825,401]].forEach(([x,y],i)=>{
+   const wave=Math.max(0,1-Math.abs(clock%280-35-i*20)/52);
+   shine(x,y,44-i*4,'#ffbf35',.21+.57*wave);
+   shine(x,y,15-i,'#fff9ab',.28+.48*wave+.1*Math.sin(clock/6+i));
+  });
+  // Wind-blown pennant tips hanging from the gold cords.
+  for(const [x,y] of [[166,264],[278,112],[15,425]]){
+   for(let j=0;j<18;j++){
+    const dx=j*.85*Math.sin(clock/28-j*.26+x);
+    ctx.globalAlpha=.96;
+    rect(x-6+dx,y+j*3,12-j*.44,4,'#a01743');
+    rect(x-6+dx,y+j*3,2,4,'#ffc46a');
+   }
+  }
+  ctx.restore();
+ }
+ for(const [x,y,h,w] of [[421,541,89,36],[610,332,74,38],[688,405,73,27],[1005,355,53,16],[1092,315,63,18],[1246,539,73,32]]){
+  for(let j=0;j<12;j++){
+   const p=(clock*.021+j*.37)%1;
+   ctx.globalAlpha=.32;
+   rect(x+w*(j/12-.5),y+p*p*h,3,3+9*p,'#e8ffff');
+   rect(x+w*(j/12-.5)*(1+p),y+h-54*p*(1-p),4,4,'#fffaff');
+  }
+ }
+ for(let i=0;i<32;i++){
+  const y=(clock*(.74+i%4*.14)+i*73)%675;
+  ctx.globalAlpha=.72;
+  rect((i*223+clock*.57+38*Math.sin(y/58+i)+40)%1710,y,8+4*Math.sin(clock/12+i),5,i%2?'#ff94bb':'#ffe1eb');
+ }
+ const star=clock%430;
+ if(fade&&star<54){
+  for(let i=0;i<18;i++){
+   ctx.globalAlpha=fade*(1-i/18)*Math.sin(Math.PI*star/54);
+   rect(1250-star*5+i*5,16+star*2-i*2,5,3,'#efffff');
+  }
+ }
+ ctx.restore();
+}
 function draw(){
- if(stage===8)heartRuins();
+ if(stage===9)skyPalace();
+ else if(stage===8)heartRuins();
  else if(stage===7)fireflyForest();
  else if(stage===6)hiddenFalls();
  else if(stage===5)mushroomGarden();
@@ -1498,7 +1580,6 @@ function draw(){
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- if(stage>8)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
