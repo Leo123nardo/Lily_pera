@@ -893,7 +893,7 @@ function drawLily(){
   rect(a,b-2,1,5,'#fffadd');
  }
 }
-function meadowLayer(image){
+function landscapeLayer(image){
  const w=image.naturalWidth,h=image.naturalHeight;
  const span=Math.min(w*.93,h*480/270);
  const height=span*270/480;
@@ -932,7 +932,7 @@ function meadowBreeze(){
 function drawMoon(){
  ctx.save();
  ctx.globalAlpha=fade;
- meadowLayer(moonlight);
+ landscapeLayer(moonlight);
  const time=reduced?.matches?0:t;
  for(let i=0;i<40;i++){
   const star=i<20;
@@ -988,38 +988,54 @@ function chapterBackdrop(n){
  if(stage===9){const a=360-camera*.18;rect(a,111,64,104,n?'#655176':'#e2a1b6');for(const d of [0,48]){rect(a+d-8,90,24,125,n?'#77618d':'#f3b6c8');rect(a+d-11,83,30,10,n?'#9a78a2':'#c66b91')}rect(a+25,165,15,50,n?'#382b52':'#a95778')}
 }
 // Mantiene el arte original del bosque; añade un río pixelado con reflejos.
-const riverArt=new Image();
-riverArt.src='rio.png';
-function riverBackdrop(n){
+const riverArt=new Image(),riverMoon=new Image();
+riverArt.src='rio.png?v=29';
+riverMoon.src='rio-luna.png';
+function riverBackdrop(){
  const time=reduced?.matches?0:t;
- const progress=camera/540;
- const section=Math.round(progress);
- const alpha=ctx.globalAlpha;
- if(riverArt.naturalWidth){
-  const h=riverArt.naturalHeight/3;
-  for(let i=0;i<3;i++){
-   const blend=i===0?1:Math.min(1,Math.max(0,(progress-i+.65)/.3));
-   if(!blend)continue;
-   ctx.globalAlpha=alpha*blend;
-   ctx.drawImage(riverArt,170+camera*.14,h*i+3,1000,h-6,0,0,480,270);
-  }
-  ctx.globalAlpha=alpha;
- }else chapterBackdrop(n);
- if(n){
-  rect(0,0,480,270,'#0a1448b8');
-  const mx=230-camera*.067;
-  for(let i=-17;i<=17;i++){
-   const width=Math.round(Math.sqrt(289-i*i));
-   rect(mx-width,74+i,2*width,1,'#ffefb2');
-  }
-  for(let i=0;i<45;i++)rect((i*67+time*.05)%480,40+i*53%151,2,2,i%3?'#fef5bc':'#91e6ff');
+ const pan=36*camera/endOffset;
+ if(riverArt.naturalWidth)landscapeLayer(riverArt);
+ else if(!riverMoon.naturalWidth)rect(0,0,480,270,'#d793ae');
+ ctx.save();
+ if(riverMoon.naturalWidth&&(fade||!riverArt.naturalWidth)){
+  ctx.globalAlpha=riverArt.naturalWidth?fade:1;
+  landscapeLayer(riverMoon);
  }
- for(let j=0;j<108;j++){
-  const a=((j*73-camera*.65+time*[.4,.09,1.5][section])%500+500)%500-10;
-  const b=218+j*17%50;
-  rect(a,b,4+j%15,1,n?'#99ceffd0':'#e4ffffaf');
-  if(section===2)rect(a+4,b+1,8,2,'#8eeeff70');
+ // El desplazamiento de la cascada y el reflejo sigue al fondo.
+ const falls=447-pan,light=198-pan;
+ for(let j=0;j<24;j++){
+  const dy=(j*17+time*.84)%40;
+  ctx.globalAlpha=.46;
+  rect(falls+j*7%17-8-dy*.16,137+dy,1,3+j%5,'#dcffff');
+  rect(falls-28+j*13%36,182-4*Math.abs(Math.sin(time*.08+j)),3,2,'#efffff');
  }
+ for(let j=0;j<126;j++){
+  const a=(j*71+time*(.18+j%4*.07)+540-pan*3)%510-16;
+  const b=193+j*23%77;
+  ctx.globalAlpha=.26+.2*Math.sin(time*.04+j);
+  rect(a,b,4+j%10,1,'#adfaff');
+  if(j<38){
+   ctx.globalAlpha=.5+.34*Math.sin(time*.065+j);
+   rect(light+Math.sin(j*31+time*.018)*26,b,3+j%10,1,'#fff7ce');
+  }
+ }
+ for(let j=0;j<4;j++){
+  const a=(j*157+time*.045+600-pan)%600-80,b=47+15*j;
+  ctx.globalAlpha=.36;
+  rect(a,b,56,1,'#ffe0ea');rect(a+11,b-2,25,2,'#ffe0ea');
+ }
+ for(let j=0;j<32;j++){
+  const float=j<12;
+  const a=(j*97+time*(float?.33:.16)+640-pan*3)%560-40+6*Math.sin(j+time*.03);
+  const b=float?198+j*17%68+Math.sin(j+time*.05):(j*41+time*.29)%196;
+  ctx.globalAlpha=float?.92:.74;
+  rect(a,b,3,2,'#ff9ac8');rect(a+2,b-1,2,1,'#ffdfef');
+  if(fade){
+   ctx.globalAlpha=fade*(.5+.45*Math.sin(time*.049+j));
+   rect(112+j*73%306-pan,32+j*43%68,2,2,'#fff9c3');
+  }
+ }
+ ctx.restore();
 }
 function riverEffects(){
  for(const b of shots)sprite(['..ooo..','.oiico.','oiwccco','oicccco','occccvo','.ocivo.','..ooo..'],paints,b.x-7,b.y-7);
@@ -1032,9 +1048,9 @@ function riverEffects(){
  }
 }
 function draw(){
- if(stage===1){riverBackdrop(false);if(fade){ctx.save();ctx.globalAlpha=fade;riverBackdrop(true);ctx.restore()}}
+ if(stage===1)riverBackdrop();
  else if(stage===0){
-  if(bg.naturalWidth)meadowLayer(bg);
+  if(bg.naturalWidth)landscapeLayer(bg);
   else chapterBackdrop(false);
   if(fade&&moonlight.naturalWidth)drawMoon();
   meadowBreeze();
@@ -1042,7 +1058,7 @@ function draw(){
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- if(stage!==0)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
+ if(stage>1)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
