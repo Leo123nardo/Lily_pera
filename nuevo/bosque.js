@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const ctx=document.querySelector('canvas').getContext('2d');
 ctx.scale(2,2);
 const bg=new Image();
-bg.src='bosque.png';
+bg.src='pradera.png';
 const stride=540,endOffset=stride*2,worldWidth=endOffset+480;
 const chapterNames=["Pradera de cerezos","Río de los cerezos","Colinas de flores","Puentes del viento","Gruta de cristal","Jardín de hongos","Cascadas escondidas","Bosque de luciérnagas","Ruinas del corazón","El camino hacia Leo"];
 const chapterColors=["#ffb9cb","#72c9e8","#f7cf75","#b7e6df","#a69ae8","#f0a078","#70c6d5","#b5a3e9","#d6a38d","#ff9bb8"];
@@ -170,7 +170,7 @@ gifts[0].name='Leo Chihuahua';
 gifts[1].name='Lily Rayitas';
 gifts[2].name='Noche de luna';
 const moonlight=new Image();
-moonlight.src='bosque-noche.png';
+moonlight.src='pradera-luna.png';
 let night=false,fade=0;
 gifts[3].name='Capucha Simi';
 const equipped=[false,false,false,false];
@@ -893,13 +893,46 @@ function drawLily(){
   rect(a,b-2,1,5,'#fffadd');
  }
 }
+function meadowLayer(image){
+ const w=image.naturalWidth,h=image.naturalHeight;
+ const span=Math.min(w*.93,h*480/270);
+ const height=span*270/480;
+ ctx.drawImage(image,(w-span)*camera/endOffset,(h-height)*.22,span,height,0,0,480,270);
+}
+function meadowBreeze(){
+ const time=reduced?.matches?0:t;
+ const shift=reduced?.matches?0:camera;
+ ctx.save();
+ // Distant wisps drift slowly above the hills.
+ ctx.globalAlpha=.52;
+ for(let i=0;i<4;i++){
+  const a=(700+i*169+time*.054-shift*.06)%700-105,b=60+i*18;
+  const color=fade>.5?'#acb8f5':'#fff8de';
+  rect(a,b,62,1,color);rect(a+13,b-2,32,2,color);
+  rect(a+24,b-4,13,2,color);rect(a+52,b+3,18,1,color);
+ }
+ for(let i=0;i<28;i++){
+  const angle=time*.033+i;
+  const a=(600+i*113+time*(.18+i%3*.05)-shift*.23)%600-60+12*Math.sin(angle);
+  const b=(i*37+time*(.24+i%4*.04))%285-8;
+  ctx.globalAlpha=.85-.34*fade;
+  rect(a,b,3,2,'#ff9fc7');rect(a+Math.cos(angle)*2,b-1,2,2,'#ffe5ef');
+ }
+ for(let i=0;i<42;i++){
+  const a=(1080+i*137-shift*.64)%540-30,b=241+i*23%33;
+  const lean=Math.sin(time*.045+a*.025)*2;
+  ctx.globalAlpha=.92;
+  rect(a,b-4,1,6,'#438555');rect(a+lean/2,b-7,1,4,'#538c48');
+  const c=['#fff2cf','#ffc4d6','#ff91bb'][i%3];
+  rect(a+lean-2,b-8,5,2,c);rect(a+lean-1,b-9,3,4,c);
+  rect(a+lean,b-8,1,2,'#f29942');
+ }
+ ctx.restore();
+}
 function drawMoon(){
- if(!moonlight.naturalWidth)return;
- const span=moonlight.naturalHeight*480/270;
- const pan=(moonlight.naturalWidth-span)*camera/endOffset;
  ctx.save();
  ctx.globalAlpha=fade;
- ctx.drawImage(moonlight,Math.round(pan),0,span,moonlight.naturalHeight,0,0,480,270);
+ meadowLayer(moonlight);
  const time=reduced?.matches?0:t;
  for(let i=0;i<40;i++){
   const star=i<20;
@@ -1001,21 +1034,15 @@ function riverEffects(){
 function draw(){
  if(stage===1){riverBackdrop(false);if(fade){ctx.save();ctx.globalAlpha=fade;riverBackdrop(true);ctx.restore()}}
  else if(stage===0){
-  chapterBackdrop(false);
-  if(bg.naturalWidth){
-   const span=Math.min(bg.naturalWidth,bg.naturalHeight*480/270);
-   const pan=(bg.naturalWidth-span)*camera/endOffset;
-   ctx.drawImage(bg,pan,0,span,bg.naturalHeight,0,0,480,270);
-  }
-  if(fade){
-   if(moonlight.naturalWidth)drawMoon();
-   else{ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
-  }
+  if(bg.naturalWidth)meadowLayer(bg);
+  else chapterBackdrop(false);
+  if(fade&&moonlight.naturalWidth)drawMoon();
+  meadowBreeze();
  }else{
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
+ if(stage!==0)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
