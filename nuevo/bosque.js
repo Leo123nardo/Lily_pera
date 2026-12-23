@@ -123,6 +123,75 @@ function splash(a,b){
  ripples.push({a,b,start:clock});
  if(Math.abs(a-x)<285)sound.fx('water');
 }
+const riverSheet=new Image();
+riverSheet.src='rio-sprites.png';
+const riverFrames=[
+ [22,90,298,217],[323,107,296,170],[635,73,298,214],[946,107,280,175],
+ [14,385,307,231],[370,347,229,268],[655,380,241,219],[928,346,320,241],
+ [25,713,285,165],[347,650,255,258],[651,660,282,245],[969,686,236,197],
+ [25,975,279,213],[338,1001,265,201],[636,957,286,250],[953,949,274,239]
+];
+function riverFrame(n,a,b,w,h){
+ ctx.drawImage(riverSheet,...riverFrames[n],a,b,w,h);
+}
+function riverTile(a,b,w,i){
+ const p=platforms[i],time=reduced?.matches?0:clock;
+ const id=[4,0,0,0,4,1,2,1,4,3,3,3,4][i];
+ const count=Math.ceil(w/90),width=w/count;
+ ctx.save();
+ if(p.off)ctx.globalAlpha=.32;
+ if(fade)ctx.filter='brightness('+(1-.18*fade)+') hue-rotate('+(24*fade)+'deg)';
+ if(i===10&&!p.off){
+  for(let j=0;j<12;j++){
+   rect(a+8+j*3,b+6,3,Math.max(0,219-b-6),j%2?'#70e6ff':'#319edd');
+   rect(a+8+j*3,b+6+(j*7+time*2)%Math.max(1,211-b),2,5,'#e2ffff');
+  }
+ }
+ for(let j=0;j<count;j++){
+  const left=a+j*width;
+  const h=[31,19,32,24,48][id]-(id===2?Math.max(0,10-(clock-(p.bounce??-100))):0);
+  riverFrame(id,left-(j?3:0),b-h*[.35,.26,.51,.32,.28][id],width+(j?3:0),h);
+ }
+ ctx.restore();
+ if(p.off)return;
+ if(p.crack>50||p.sinking){
+  for(let j=0;j<4;j++)rect(a+w*j/4,b-2,w/7,2,'#ffcf65');
+ }
+ for(let j=0;j<count;j++){
+  const phase=time/18+i+j,u=a+width*(j+.5);
+  if(b>191)rect(u-14+3*Math.sin(phase),217,28,1,'#dbffff');
+  if(fade||id===3){
+   ctx.save();ctx.globalAlpha=(.68+.3*Math.sin(phase))*(id===3?1:fade);
+   const color=id===2?'#ffadf9':'#a4ffff';
+   rect(u-width*.38,b,width*.76,1,color);
+   rect(u+9,b-4,1,5,color);rect(u+7,b-2,5,1,'#ffffff');ctx.restore();
+  }
+ }
+}
+function riverCreature(e){
+ const time=reduced?.matches?0:clock;
+ if(e.hidden){
+  if(e.warning)for(let j=0;j<4;j++)sprite(['.ww.','w..w','.ww.'],{w:'#cdffff'},j*4-7,-(time+j*7)%21,1);
+  return;
+ }
+ ctx.save();
+ if(e.warning&&!e.dead){
+  rect(-3,-26,7,12,ink);rect(-1,-25,3,6,'#ffed64');rect(-1,-18,3,3,'#ffed64');
+ }
+ const bob=Math.sin(time/5);
+ let id,w,h;
+ switch(e.river){
+  case 'fish':id=5;w=19;h=24;ctx.rotate((clock%186-95)*.022);break;
+  case 'frog':id=e.leaping?15:6;w=24;h=e.warning?14:21+bob;
+   if(e.leaping===e.left)ctx.scale(-1,1);break;
+  case 'dragonfly':id=7;w=30;h=19+4*Math.sin(time*.75);
+   if(fade)rect(-12,-3,24,2,'#90ffff');break;
+  case 'crab':id=e.guard?12:8;w=26;h=(e.guard?21:15)+bob;break;
+  case 'slime':id=e.warning?13:9;w=23;h=e.warning?14:22+bob;break;
+  case 'otter':id=e.throwing?14:10;w=26;h=23+bob;break;
+ }
+ riverFrame(id,-w/2,8-h,w,h);ctx.restore();
+}
 function riverPatrol(e){
  const wave=Math.sin;
  e.x=e.home;
@@ -140,6 +209,7 @@ function riverPatrol(e){
    const from=platforms[3],a=from[0]+24;
    const phase=(clock+92)%260;
    const p=Math.min(1,(phase%130)/72);
+   e.warning=phase%130>=105;e.leaping=p<1;e.left=phase>=130;
    const u=phase<130?p:1-p;
    e.x=a+(e.home-a)*u;
    e.y=from[1]*(1-u)+205*u-8-4*p*(1-p)*57;
@@ -155,21 +225,30 @@ function riverPatrol(e){
   }
   case 'crab':
    e.x+=30*wave(clock/36);e.y=197;
-   e.guard=clock%165>110;
+   e.guard=clock%165>110;e.warning=clock%165>=89&&!e.guard;
    break;
   case 'slime':
-   e.y=174;
+   e.y=174-21*Math.max(0,wave(clock*2*Math.PI/87.5));
    e.warning=clock%175>145;
    if(clock%175===0&&x>1070&&x<e.x)shots.push({x:e.x-7,y:e.y-1});
    break;
   case 'otter':
-   e.x+=17*wave(clock/16);e.y=172;
+   e.x+=14*wave(clock/16);e.y=172;
+   e.warning=clock%195>=163;
+   e.throwing=clock%195<20;
+   if(clock%195===0&&x>1210&&x<e.x-36)
+    shots.push({shell:true,x:e.x-9,y:e.y-3,vy:-2.3});
    break;
  }
 }
 function patrol(){
  if(stage===1){
-  shots=shots.filter(b=>(b.x-=1.22)>1090);
+  shots=shots.filter(b=>{
+   if(!b.shell)return (b.x-=1.22)>1090;
+   b.x-=1.85;b.y+=b.vy;b.vy+=.058;
+   if(b.y>217)splash(b.x,217);
+   return b.y<=217;
+  });
   ripples=ripples.filter(r=>clock-r.start<30);
  }
  for(const e of enemies){
@@ -192,10 +271,18 @@ function patrol(){
 }
 function contact(prev){
  if(stage<=1&&clock<safeUntil)return false;
- if(stage===1&&shots.some(b=>Math.hypot(b.x-x,b.y-y+13)<12)){hurt(-1);return true}
+ if(stage===1){
+  const hit=shots.findIndex(b=>Math.hypot(b.x-x,b.y-y+13)<12);
+  if(hit>=0){
+   const [shot]=shots.splice(hit,1);
+   if(shot.shell)hurt(-1);
+   else{drift=-4;v=-3;ground=false;grace=0;ride=null;splash(x,y);sound.fx('water')}
+   return true;
+  }
+ }
  for(const e of enemies){
   if(e.dead||e.hidden||Math.abs(x-e.x)>15||y<e.y-9||y>e.y+32)continue;
-  if((!stage||e.type<2)&&!e.guard&&v>0&&prev<=e.y-3){
+  if((!stage||e.type<2||e.river==="dragonfly")&&!e.guard&&v>0&&prev<=e.y-3){
    sound.fx("enemy");e.dead=clock;v=-5.5;ground=false;ride=null;grace=0;
   }else if(e.river==='otter'){
    if(clock<(e.cooldown||0))continue;
@@ -230,13 +317,24 @@ function moveScenery(){
   }
   if(kind==='lilyPad'){
    const sink=p.off?25:Math.max(0,(p.crack||0)-50)*.5;
-   p[1]=b+sink;
+   const nx=a+6*Math.sin(clock/38+i);
+   if(ride===p)x+=nx-p[0];
+   p[0]=nx;p[1]=b+sink;
+   p.item.x=nx+p[2]/2;p.item.y=p[1]-29;
    if(ride===p)y+=p[1]-p.oldY;
    if(p.off&&p.restoreAt===clock+110)splash(a+p[2]/2,217);
   }
   if(!period)return;
   const wave=Math.sin(clock*2*Math.PI/period+i*2);
-  const nx=a+dx*wave,ny=b+dy*wave;
+  let nx=a+dx*wave,ny=b+dy*wave;
+  if(stage===1&&i===10){
+   const phase=clock%period;
+   p.sinking=phase>=124&&phase<156;
+   const depth=Math.max(0,Math.min(1,(phase-142)/14,(period-phase)/14));
+   ny+=(224-ny)*depth;
+   p.off=ny>215;
+   if(p.off&&ride===p){ride=null;ground=false;grace=0}
+  }
   if(ride===p){x+=nx-p[0];y+=ny-p[1]}
   p[0]=nx;p[1]=ny;
   p.item.x=nx+p[2]/2;p.item.y=ny-29;
@@ -489,8 +587,9 @@ function tick(){
  for(const p of platforms){
   const [a,b,w]=p;
   if(p.off)continue;
-  if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){ride=p;y=b;v=0;ground=true;if(platformKind(platforms.indexOf(p))==='spring'){if(stage===1)splash(x,b);v=stage===1?-8.3:-9.2;ground=false;ride=null;grace=0;sound.fx('jump')}break}
+  if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){ride=p;y=b;v=0;ground=true;if(platformKind(platforms.indexOf(p))==='spring'){if(stage===1){splash(x,b);p.bounce=clock}v=stage===1?-8.3:-9.2;ground=false;ride=null;grace=0;sound.fx('jump')}break}
  }
+ if(stage===1&&ride&&ride!==previousRide&&prev<y)splash(x,y);
  idleTicks=ground&&!dir?idleTicks+1:0;
  for(const h of items){
   if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++;sound.fx('heart');collect(h.id)}
@@ -733,6 +832,7 @@ function log(a,b,w,dx,dy){
 }
 const flora={p:'#ff78a2',w:'#fff3d7',r:'#d13274',y:'#ffd242',l:'#bbdc43',g:'#4a903c',d:'#245442'};
 function terrain([a,b,w,dx,dy],i){
+ if(stage===1&&riverSheet.naturalWidth)return riverTile(a,b,w,i);
  if(!stage&&cherrySheet.naturalWidth)return cherryGround(a,b,w,i);
  if(i%4){
  const p=platforms[i], kind=platformKind(i);
@@ -853,6 +953,7 @@ const spider=[
 const glitter=['..w..','.wyw.','wylyw','.wyw.','..w..'];
 const leaf=['...ll','..lgg','.lggs','lggs.','ss...'];
 function enemyArt(e){
+ if(e.river&&riverSheet.naturalWidth)return riverCreature(e);
  if(!stage&&cherrySheet.naturalWidth)return cherryEnemy(e);
  const moving=!reduced?.matches;
  const step=moving?Math.floor(clock/8)%2:0;
@@ -1122,7 +1223,9 @@ function riverBackdrop(){
  ctx.restore();
 }
 function riverEffects(){
- for(const b of shots)sprite(['..ooo..','.oiico.','oiwccco','oicccco','occccvo','.ocivo.','..ooo..'],paints,b.x-7,b.y-7);
+ for(const b of shots)if(b.shell&&riverSheet.naturalWidth){
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(clock*.18);riverFrame(11,-7,-6,14,12);ctx.restore();
+ }else sprite(['..ooo..','.oiico.','oiwccco','oicccco','occccvo','.ocivo.','..ooo..'],paints,b.x-7,b.y-7);
  for(const r of ripples){
   const d=clock-r.start;
   for(const side of [-1,1]){
