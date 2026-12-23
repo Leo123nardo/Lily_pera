@@ -166,6 +166,16 @@ section{container-type:inline-size}
  #moonBook small{font-size:3vw}
  #moonBook button{font-size:5vw;width:60vw}
 }
+@media(orientation:landscape) and (max-height:560px){
+ #gameAudio{top:auto!important;bottom:10px;left:50%!important;transform:translateX(-50%)}
+ #gameAudio button{white-space:nowrap}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:570px){
+ #gameAudio button{font-size:0!important;width:36px;padding:0!important}
+ #gameAudio button:before{font-size:16px;content:"♫"}
+ #gameAudio button+button:before{content:"♪"}
+ #gameAudio button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+}
 </style>
 <main>
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
@@ -183,5 +193,5 @@ section{container-type:inline-size}
 </section>
 <footer><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><small>← → o A D para moverte · Espacio para saltar · Esc para pausar</small><button id="jump">Saltar ↑</button></footer>
 </main>
-<script src="bosque.js?v=41"></script>
+<script src="bosque.js?v=42"></script>
 </html>
