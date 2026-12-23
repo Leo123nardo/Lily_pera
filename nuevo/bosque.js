@@ -1406,8 +1406,83 @@ function fireflyForest(){
  }
  ctx.restore();
 }
+const ruinsArt=new Image(),ruinsArtMoon=new Image();
+ruinsArt.src='ruinas.png';
+ruinsArtMoon.src='ruinas-luna.png';
+const runePath=[[690,512],[656,462],[625,402],[610,345],[634,286],[677,244],[732,228],[780,234],[846,260]];
+function heartRuins(){
+ const time=reduced?.matches?0:t;
+ ctx.save();
+ if(ruinsArt.naturalWidth)landscapeLayer(ruinsArt);
+ else rect(0,0,480,270,'#73567d');
+ if(fade&&ruinsArtMoon.naturalWidth){
+  ctx.globalAlpha=fade;
+  landscapeLayer(ruinsArtMoon);
+ }
+ // Anchor effects to the original 1672 x 941 artwork as the camera moves.
+ const scale=480/(1672*.93);
+ ctx.translate(-480*.07/.93*camera/endOffset,(270-941*scale)*.22);
+ ctx.scale(scale,scale);
+ function glow(x,y,r,color,opacity){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);g.addColorStop(1,color+'00');
+  ctx.globalAlpha=opacity;
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+ }
+ for(const [x,y] of [[572,95],[1160,90]]){
+  ctx.save();ctx.translate(x,y);ctx.rotate(.56);
+  const ray=ctx.createLinearGradient(0,0,0,480);
+  ray.addColorStop(0,'#fff6ba');ray.addColorStop(1,'#fff6ba00');
+  ctx.globalAlpha=(1-fade)*(.16+.07*Math.sin(time/63+x));
+  rect(-23,0,46,480,ray);rect(34,0,10,390,ray);
+  ctx.restore();
+ }
+ for(let i=0;i<5;i++){
+  ctx.save();ctx.translate(300+i*270+90*Math.sin(time/165+i),475+46*Math.cos(i*3+time/130));
+  ctx.scale(1,.13);glow(0,0,335,'#eddfff',.22);ctx.restore();
+ }
+ for(const [x,y] of [[436,153],[506,110],[654,96],[710,70],[1238,138],[1280,138],[1442,211]]){
+  for(let j=0;j<10;j++){
+   const dx=j*1.4*Math.sin(time/50+x+j*.09);
+   ctx.globalAlpha=.9;
+   rect(x+dx,y+j*7,3,9,'#414739');
+   rect(x+dx+(j%2?1:-8),y+j*7,9,7,fade>.5?'#598392':'#879251');
+  }
+ }
+ const phase=time%420;
+ const pulse=Math.max(0,1-Math.abs(phase-300)/12,1-Math.abs(phase-326)/16);
+ const tint=fade>.5?'#ff73d5':'#ffbe60';
+ for(let i=0;i<runePath.length;i++){
+  const [x,y]=runePath[i];
+  const wave=Math.max(0,1-Math.abs(phase-80-i*19)/46);
+  for(const px of i===8?[x]:[x,1692-x]){
+   glow(px,y,64,tint,.09+.35*wave+.49*pulse);
+   glow(px,y,17,'#fffadd',.18+.47*wave+.32*pulse);
+  }
+ }
+ if(pulse)glow(846,260,120,'#fff4ea',pulse*.5);
+ for(let i=0;i<42;i++){
+  const x=320+i*137%1050+20*Math.sin(time/70+i);
+  const y=630-(time*.36+i*89)%390;
+  ctx.globalAlpha=.5+.43*Math.sin(time/22+i);
+  rect(x,y,5,5,'#ffe99a');
+  if(fade){
+   ctx.globalAlpha*=fade;
+   const sx=712+i*73%312,sy=12+i*43%145;
+   rect(sx-3,sy,9,3,'#fffaff');rect(sx,sy-3,3,9,'#fffaff');
+  }
+ }
+ for(let i=0;i<26;i++){
+  const y=(time*(.62+i%4*.13)+i*137)%955;
+  const x=(i*439+time*.42+36*Math.sin(y/61+i)+40)%1690;
+  ctx.globalAlpha=.8;
+  rect(x,y,7+4*Math.sin(time/13+i),5,i%2?'#ff9ebb':'#ffd5e3');
+ }
+ ctx.restore();
+}
 function draw(){
- if(stage===7)fireflyForest();
+ if(stage===8)heartRuins();
+ else if(stage===7)fireflyForest();
  else if(stage===6)hiddenFalls();
  else if(stage===5)mushroomGarden();
  else if(stage===4)crystalCave();
@@ -1423,7 +1498,7 @@ function draw(){
   chapterBackdrop(false);
   if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
- if(stage>7)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
+ if(stage>8)for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
  marker(4);marker(8);
