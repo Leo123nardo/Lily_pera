@@ -814,8 +814,21 @@ function chapterBackdrop(n){
  if(stage===9){const a=360-camera*.18;rect(a,111,64,104,n?'#655176':'#e2a1b6');for(const d of [0,48]){rect(a+d-8,90,24,125,n?'#77618d':'#f3b6c8');rect(a+d-11,83,30,10,n?'#9a78a2':'#c66b91')}rect(a+25,165,15,50,n?'#382b52':'#a95778')}
 }
 function draw(){
- chapterBackdrop(false);
- if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore();}
+ if(stage===0){
+  chapterBackdrop(false);
+  if(bg.naturalWidth){
+   const span=Math.min(bg.naturalWidth,bg.naturalHeight*480/270);
+   const pan=(bg.naturalWidth-span)*camera/endOffset;
+   ctx.drawImage(bg,pan,0,span,bg.naturalHeight,0,0,480,270);
+  }
+  if(fade){
+   if(moonlight.naturalWidth)drawMoon();
+   else{ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
+  }
+ }else{
+  chapterBackdrop(false);
+  if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
+ }
  for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
  platforms.forEach((p,i)=>{if(p[0]+p[2]>=camera&&p[0]<camera+480)terrain(p,i)});
@@ -845,7 +858,7 @@ function draw(){
  for(const i of [4,8])rect(165+Math.round(135*platforms[i][0]/(endOffset+414)),14,4,8,checkpoint>=i?'#83f3aa':'#ffe7bd');
  rect(8,7,147,22,ink);rect(10,9,143,18,'#fff1d3');
  ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
- ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);ctx.font='bold 11px Georgia';ctx.fillStyle='#fff1d3';ctx.fillText(chapterNames[stage],10,42);ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
+ ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);ctx.font='bold 11px Georgia';rect(8,31,Math.ceil(ctx.measureText(chapterNames[stage]).width)+12,15,'#392038');ctx.fillStyle='#fff1d3';ctx.fillText(chapterNames[stage],14,42);ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
  heart(100,18);ctx.fillText(score+' / '+items.length,115,22);
  for(let i=0;i<3;i++)heart(318+i*18,18,i<lives);
  if(state==='hurt'&&!reduced?.matches){
