@@ -4,45 +4,11 @@ const ctx=document.querySelector('canvas').getContext('2d');
 ctx.scale(2,2);
 const bg=new Image();
 bg.src='bosque.png';
-const sections=[
- [[0,209,110],[139,177,58],[226,149,55],[310,176,48],[386,207,94]],
- [[0,205,83],[126,165,47],[210,117,40],[285,183,41],[388,150,92]],
- [[0,203,74],[115,153,37],[203,198,32],[291,142,34],[388,110,92]],
- // Inicio, tres troncos y meta. Tras el ancho: amplitud X, Y y periodo en fotogramas.
- [[0,204,86],[133,171,48,21,0,210],[222,147,44],[312,168,41,20,0,180],[392,191,88]],
- [[0,199,80],[122,155,40,0,30,180],[209,132,39],[302,151,39,0,42,210],[389,122,91]],
- [[0,207,78],[118,167,41],[212,190,39,17,0,170],[301,143,39],[389,168,91]],
- [[0,193,78],[124,164,36,18,0,160],[214,124,36,0,28,165],[303,171,36],[390,147,90]],
- [[0,205,77],[127,170,34,0,33,144],[215,146,32,21,0,169],[303,168,32,0,30,151],[391,129,89]],
- [[0,194,75],[122,147,32,19,0,148],[214,177,33,0,30,155],[305,140,32,18,0,169],[391,175,89]],
- [[0,203,75],[123,161,31,16,16,154],[212,142,31,0,41,142],[304,164,31,18,14,139],[392,122,88]]
-];
-// Espinas flotantes en los huecos: centro, recorrido vertical y periodo.
-const sectionTraps=[
- [],[],[],[],[],
- [[186,122,52,180]],
- [[263,104,56,150]],
- [[102,122,55,170],[364,118,51,155]],
- [[181,115,58,139],[276,125,56,157]],
- [[100,123,60,145],[271,116,55,129],[365,128,57,153]]
-];
-// Cada tramo comparte su última isla con el inicio del siguiente.
-const stride=540, endOffset=stride*2, worldWidth=endOffset+480;
-const routes=[
- [0,1,0],[1,0,1],[0,2,2],[2,3,3],[3,1,4],
- [4,2,5],[3,4,6],[4,5,7],[6,3,8],[5,6,9]
-];
-const levels=routes.map(route=>route.flatMap((id,n)=>{
- const part=sections[id];
- return part.slice(n?1:0).map(([a,b,w,...motion],j)=>{
-  if(a+w===480&&n<2){
-   const next=sections[route[n+1]][0];
-   return [a+n*stride,next[1],stride-a+next[2]];
-  }
-  return [a+n*stride,b,w,...motion];
- });
-}));
-const traps=routes.map(route=>route.flatMap((id,n)=>sectionTraps[id].map(([a,...rest])=>[a+n*stride,...rest])));
+const stride=540,endOffset=stride*2,worldWidth=endOffset+480;
+const chapterNames=["Pradera de cerezos","Río de los suspiros","Colinas de flores","Puentes del viento","Gruta de cristal","Jardín de hongos","Cascadas escondidas","Bosque de luciérnagas","Ruinas del corazón","El camino hacia Leo"];
+const chapterColors=["#ffb9cb","#72c9e8","#f7cf75","#b7e6df","#a69ae8","#f0a078","#70c6d5","#b5a3e9","#d6a38d","#ff9bb8"];
+const levels=[[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]],[[0,205,88],[125,205,58],[218,205,53],[311,205,48],[390,205,238],[665,180,58],[758,205,53],[851,180,48],[930,205,238],[1205,205,58],[1298,180,53],[1391,205,48],[1470,205,90]],[[0,220,88],[125,190,58],[218,155,53],[311,120,48],[390,90,238],[665,125,58],[758,160,53],[851,195,48],[930,220,238],[1205,190,58],[1298,155,53],[1391,120,48],[1470,100,90]],[[0,200,88],[125,175,55,15,0,197],[218,175,50,15,0,214],[311,175,45,15,0,231],[390,200,238],[665,175,55,15,0,210],[758,150,50,15,0,227],[851,175,45,15,0,184],[930,200,238],[1205,175,55,15,0,223],[1298,175,50,15,0,180],[1391,150,45,15,0,197],[1470,175,90]],[[0,130,88],[125,165,55],[218,200,50,10,12,214],[311,220,45],[390,200,238],[665,165,55,10,12,210],[758,130,50],[851,165,45],[930,200,238],[1205,220,55],[1298,185,50],[1391,150,45,10,12,197],[1470,120,90]],[[0,205,88],[125,155,55,10,12,197],[218,205,50],[311,155,45],[390,205,238],[665,155,55],[758,205,50],[851,155,45,10,12,184],[930,205,238],[1205,155,55],[1298,205,50,10,12,180],[1391,155,45],[1470,205,90]],[[0,220,88],[125,180,52,0,18,197],[218,140,47,0,18,214],[311,100,42,0,18,231],[390,80,238],[665,120,52,0,18,210],[758,160,47,0,18,227],[851,200,42,0,18,184],[930,220,238],[1205,180,52,0,18,223],[1298,140,47,0,18,180],[1391,100,42,0,18,197],[1470,80,90]],[[0,180,88],[125,150,52],[218,180,47,10,12,214],[311,150,42],[390,180,238],[665,210,52,10,12,210],[758,180,47],[851,210,42],[930,180,238],[1205,150,52],[1298,180,47],[1391,150,42,10,12,197],[1470,180,90]],[[0,205,88],[125,165,52,10,12,197],[218,125,47],[311,165,42],[390,205,238],[665,165,52],[758,205,47],[851,165,42,10,12,184],[930,205,238],[1205,165,52],[1298,125,47,10,12,180],[1391,165,42],[1470,205,90]],[[0,210,88],[125,175,49],[218,140,44],[311,105,39,10,12,231],[390,125,238],[665,165,49],[758,205,44,10,12,227],[851,165,39],[930,125,238],[1205,165,49,10,12,223],[1298,125,44],[1391,165,39],[1470,125,90]]];
+const traps=[[],[],[],[],[[180,125,23,180],[720,125,23,201]],[[180,125,28,180],[720,125,28,201]],[[180,110,18,180],[720,110,18,201]],[[180,125,23,180],[720,125,23,201],[1260,125,23,222],[1445,125,23,243]],[[180,125,28,180],[720,125,28,201],[1260,125,28,222],[1445,125,28,243]],[[180,125,18,180],[720,125,18,201],[1260,125,18,222],[1445,125,18,243]]];
 let enemies,checkpoint,camera;
 function follow(){
  camera=Math.round(Math.max(0,Math.min(endOffset,x-160)));
@@ -51,12 +17,12 @@ function populate(){
  enemies=[];
  for(const i of [4,8]){
   const [a,b]=platforms[i];
-  const type=(i===4?stage%2:stage===0?0:1-stage%2);
+  const type=stage===5?1:stage===0?0:(stage+i/4)%2;
   enemies.push({type,home:a+115,floor:b});
  }
  // Los voladores vigilan los huecos, lejos de las zonas de reaparición.
- if(stage>=2)enemies.push({type:2,home:189,floor:159});
- if(stage>=3)enemies.push({type:3,home:stride+274,floor:153});
+ if([1,3,6,7,9].includes(stage))enemies.push({type:2,home:189,floor:159});
+ if([4,7,8,9].includes(stage))enemies.push({type:3,home:stride+274,floor:153});
 }
 function patrol(){
  for(const e of enemies){
@@ -166,7 +132,7 @@ function openBook(levelsView){
   const available=levelsView?i<=unlocked:collected.size>=cost;
   tile.className='tile'+(available?' open':'');
   const label=document.createElement('span');
-  label.textContent=levelsView?'Nivel '+(i+1):available?name||'Regalo '+(i+1):'¿?';
+  label.textContent=levelsView?'Nivel '+(i+1)+' · '+chapterNames[i]:available?name||'Regalo '+(i+1):'¿?';
   if(skin){
    tile.className+=' skin';
    tile.disabled=!available;
@@ -795,7 +761,14 @@ function draw(){
   const pan=(bg.naturalWidth-span)*camera/endOffset;
   ctx.drawImage(bg,Math.round(pan),0,span,bg.naturalHeight,0,0,480,270);
  }
- if(stage)rect(0,0,480,270,['#82437144','#fa73502b','#39248755','#25589242','#bf35704d'][stage%5]);
+ if(stage)rect(0,0,480,270,chapterColors[stage]+'55');
+ if(stage===1||stage===6){
+  for(let i=0;i<12;i++){const a=(i*49-camera*.35+960)%480;rect(a,245,35,2,'#b5f5ff');rect(a+8,253,24,2,'#72c9e8')}
+  if(stage===6)for(let i=0;i<4;i++){const a=(i*145-camera*.45+960)%480;rect(a,30,13,240,'#b5f5ff55');rect(a+4,30,3,240,'#e4ffff88')}
+ }
+ if(stage===4||stage===8)for(let i=0;i<9;i++){const a=(i*67-camera*.4+960)%480;const h=24+i%3*15;rect(a,270-h,12,h,chapterColors[stage]);rect(a+3,270-h+5,3,h-5,'#ffffff66')}
+ if(stage===2||stage===5||stage===7)for(let i=0;i<20;i++){const a=(i*73-camera*.3+960)%480,b=65+i*31%155;rect(a,b,3,3,chapterColors[stage]);rect(a-2,b+1,7,1,'#fff6ce88')}
+
  if(fade)drawMoon();
  for(let i=0;i<35*(1-fade);i++)rect((i*73+t*.23+9*Math.sin(t/32+i))%480,(i*119+t*.39)%270,3,2,'#ffe5ed');
  ctx.save();ctx.translate(-camera,0);
@@ -826,7 +799,7 @@ function draw(){
  for(const i of [4,8])rect(165+Math.round(135*platforms[i][0]/(endOffset+414)),14,4,8,checkpoint>=i?'#83f3aa':'#ffe7bd');
  rect(8,7,147,22,ink);rect(10,9,143,18,'#fff1d3');
  ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
- ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);
+ ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);ctx.font='bold 11px Georgia';ctx.fillStyle='#fff1d3';ctx.fillText(chapterNames[stage],10,42);ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
  heart(100,18);ctx.fillText(score+' / '+items.length,115,22);
  for(let i=0;i<3;i++)heart(318+i*18,18,i<lives);
  if(state==='hurt'&&!reduced?.matches){
