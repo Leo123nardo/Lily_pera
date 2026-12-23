@@ -430,11 +430,34 @@ function lilyPose(g,skin,action,cx,feet,height){
  const dance=action===5;
  const custom=skin===2||dance;
  const sheet=custom?simi:[friends,eyesClosed,running,running,impact][action];
- if(!sheet.naturalWidth)return;
  const frame=custom?simiFrames[dance?5+skin:action]:
   [seated[skin][0],seated[skin][0],...strides[skin],impactFrames[skin]][action];
  const width=height*base[2]/base[3];
- g.drawImage(sheet,...frame,cx-width/2,feet-height,width,height);
+ if(sheet.complete&&sheet.naturalWidth){
+  g.drawImage(sheet,...frame,cx-width/2,feet-height,width,height);
+  return;
+ }
+ // Mantener el atuendo equipado mientras carga la animación.
+ const fallback=skin===2?simi:friends;
+ const rest=skin===2?simiFrames[0]:seated[skin][0];
+ if(fallback.complete&&fallback.naturalWidth){
+  pose(g,fallback,rest,cx,feet,height);
+ }else if(friends.complete&&friends.naturalWidth){
+  pose(g,friends,seated[skin===1?1:0][0],cx,feet,height);
+ }else{
+  // Silueta provisional si todavía no hay ninguna imagen disponible.
+  g.save();
+  g.translate(cx,feet-height);
+  g.scale(height/34,height/34);
+  g.fillStyle=skin===2?'#fff1d3':skin===1?'#b88972':'#e8b98f';
+  g.fillRect(-10,10,20,20);
+  g.fillRect(-10,2,6,12);g.fillRect(4,2,6,12);
+  g.fillRect(-8,28,6,6);g.fillRect(2,28,6,6);
+  g.fillStyle='#392038';
+  g.fillRect(-6,15,3,3);g.fillRect(3,15,3,3);
+  g.fillRect(-2,21,4,3);
+  g.restore();
+ }
 }
 simi.onload=()=>{paintCover();drawStickers()};
 simi.src='bosque-simi.png?v=23';
