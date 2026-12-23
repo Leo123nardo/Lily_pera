@@ -235,7 +235,7 @@ function hillEffects(){
 function populate(){
  enemies=[];
  if(stage===2){
-  for(const [hill,tile,dx,phase] of [[8,3,26,0],[9,4,130,82],[10,5,27,11],[11,6,26,90],[12,9,20,55],[13,12,65,15]]){
+  for(const [hill,tile,dx,phase] of [[8,3,26,0],[9,4,130,82],[10,5,27,11],[11,6,26,90],[12,9,20,55]]){
    enemies.push({hill,tile,type:0,home:platforms[tile][0]+dx,phase});
   }
   return;
