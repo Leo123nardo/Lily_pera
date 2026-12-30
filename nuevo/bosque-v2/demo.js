@@ -46,7 +46,7 @@ function press(id,k){
  if(mode!=='play')return;
  inputs.set(id,k);
  if(k==='jump')queue=8;
- if(k==='dash'&&!cool){face=Number(down('right'))-Number(down('left'))||face;dash=9;cool=58;vy=0;beep(240)}
+ if(k==='dash'&&!cool){face=Number(down('right'))-Number(down('left'))||face;dash=9;cool=58;vy=Math.min(0,vy);beep(240)}
 }
 const keys={KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyX:'dash'};
 window.addEventListener('keydown',e=>{
@@ -83,7 +83,7 @@ function create(){
  ['..####...####..','.######.######.','###############','###############','###############','.#############.','..###########..','...#########...','....#######....','.....#####.....','......###......','.......#.......'].forEach((row,j)=>[...row].forEach((v,i)=>{
  if(v==='#'){pen.fillStyle=j<2||i===row.indexOf('#')||i===row.lastIndexOf('#')?'#802047':j<5?'#ff89af':'#f02f68';pen.fillRect(i,j,1,1)}
  }));pen.fillStyle='white';pen.fillRect(3,2,3,2);heart.refresh();
- createPradera();
+ createPradera();createBonuses();
  createFoes();
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
@@ -91,19 +91,46 @@ function create(){
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
  if(!reduced)for(let j=0;j<24;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
- reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Esquiva los ataques y salta sobre los enemigos cuando veas estrellas.','Empezar');
+ reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Los corazones dorados te dan una vida extra. Salta sobre los enemigos cuando veas estrellas.','Empezar');
 }
 function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s}
-function spawn(){
+let respawning=false;
+function spawn(afterHit=false){
+ respawning=afterHit;
  runTicks=settle=restTicks=stridePhase=0;resetSurfaces();resetFoes(false);x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
  resetFoes(true);
- for(const h of hearts){h.s.visible=h.light.visible=true}
+ for(const h of [...hearts,...bonuses]){h.s.visible=h.light.visible=true}
  pool.forEach(s=>s.visible=false);hud()
 }
-function hud(){$('life').textContent='♥'.repeat(life)+'♡'.repeat(3-life);$('count').textContent='♡ '+score+' / 9'}
+const maxLife=5,bonuses=[];
+function createBonuses(){
+ const texture=scene.textures.createCanvas('bonus',19,17),c=texture.context;
+ const palette=['','#652035','#ff9b15','#ffe449','#fffef1'];
+ ['..11111.....11111..','.1223221...1223321.','1234433211123333321','1244333321233333331',
+ '1233333333333333331','1233333311133333331','1233333314133333331','.12333111411133321.',
+ '..123314444413321..','...1231114111321...','....12331413321....','.....123111321.....',
+ '......1233321......','.......12321.......','........121........','.........1.........'].forEach((row,v)=>{
+  [...row].forEach((ch,u)=>{if(ch!=='.'){c.fillStyle=palette[+ch];c.fillRect(u,v,1,1)}});
+ });
+ texture.refresh();
+ for(const a of [580,4525,10630,13670,15885,18145]){
+  const b=levelAt(a)-22;
+  bonuses.push({a,b,light:img(a,b,'halo').setDisplaySize(52,52),s:img(a,b,'bonus')});
+ }
+}
+function takeBonus(){
+ if(life>=maxLife)return;
+ for(const item of bonuses)if(item.s.visible&&Math.abs(x-item.a)<18&&Math.abs(y-15-item.b)<21){
+  item.s.visible=item.light.visible=false;
+  life++;hud();burst(item.a,item.b,0xffe45c,16);beep(935,.24);
+  if(!reduced)$('life').animate?.([{transform:'scale(1.15)',color:'#ffdf55'},{transform:'scale(1)'}],350);
+  break;
+ }
+}
+function hud(){$('life').textContent='♥'.repeat(life)+'♡'.repeat(maxLife-life);$('count').textContent='♡ '+score+' / 9'}
 function burst(a,b,color,n=8){
  if(reduced)return;
  for(const s of pool){if(!s.visible){s.setPosition(a,b).setVisible(true).setFillStyle(color);s.dx=Math.random()*4-2;s.dy=-Math.random()*3;s.ttl=24;if(!--n)break}}
@@ -111,19 +138,19 @@ function burst(a,b,color,n=8){
 function tick(){
  clock++;
  for(const s of pool)if(s.visible){s.x+=s.dx;s.y+=s.dy;s.dy+=.14;s.alpha=--s.ttl/24;if(!s.ttl)s.visible=false}
- if(mode==='hurt'){if(!--finish){if(!life){mode='lost';panel('Otro intento','Conseguiste '+score+' de 9 corazones.','Volver a jugar')}else{spawn();mode='play'}}return}
+ if(mode==='hurt'){if(!--finish){if(!life){mode='lost';panel('Otro intento','Conseguiste '+score+' de 9 corazones.','Volver a jugar')}else{spawn(true);mode='play'}}return}
  if(mode==='hug'){if(!--finish){mode='win';panel('¡Juntos otra vez!',score+' de 9 corazones · Pradera completada','Jugar de nuevo')}return}
  springs();advanceFoes();
  const dir=+down('right')-+down('left');
  if(inv)inv--;if(cool)cool--;if(land)land--;
  if(ground)grace=6;else if(grace)grace--;
  if(dir&&!dash)face=dir;
- if(queue&&grace&&!dash){vy=foot?.art&&!foot.stone?-9.45:-8;
+ if(queue&&grace){vy=foot?.art&&!foot.stone?-9.45:-8;
  if(foot?.art&&!foot.stone){foot.v=-2;burst(x,y,0xff8cbd,8)}
  foot=null;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
  if(queue)queue--;
- const prev=y;
- if(dash){vx=face*5.7;vy=0;dash--;burst(x,y-8,0xffbed6,1)}
+ const prev=y,from=x;
+ if(dash){vx=face*5.7;vy=Math.min(0,vy+.39);dash--;burst(x,y-8,0xffbed6,1)}
  else{
  const cruise=dir*2.65;
  if(ground){
@@ -133,12 +160,12 @@ function tick(){
   if(downhill>0)vx+=grade*.19;
   vx=clamp(vx,-4.4,4.4);
  }else{
-  vx+=(cruise+wind-vx)*(dir*vx>2.65 ? .014:.24);
+  vx+=(cruise+wind-vx)*(dir*vx>2.65 ? (cool>24 ? .12:.014):.24);
  }
  vy=Math.min(10,vy+(vy<0&&!down('jump') ? .76 :.39));
  }
  x=clamp(x+vx,9,guardian.hp||guardian.state==="fade"?arena.right:endX-9);y+=vy;
- const on=landOnSurface(prev,ground);
+ const on=landOnSurface(prev,ground,from);
  if(on&&!reduced&&Math.abs(vx)>3.1&&clock%4===0)burst(x-9*face,y-2,0xff96bf,2);
  ground=on;
  restTicks=ground&&Math.abs(vx)<=.4?restTicks+1:0;
@@ -156,6 +183,7 @@ function tick(){
  for(const h of hearts)if(h.s.visible&&Math.hypot(x-h.a,y-15-h.b)<20){
  h.s.visible=h.light.visible=false;score++;hud();burst(h.a,h.b,0xffdd64,13);beep(680+score*36)
  }
+ takeBonus();
  if(y>281)return damage();
  if(fight(prev))return;
  if(on&&x>=goal){rise=0;mode='hug';finish=132;x=goal-1;face=1;vx=0;burst((goal+12),168,0xff7399,25);beep(810,.35)}
@@ -246,7 +274,7 @@ function drawCerezo(f){
  player.setPosition(px,y-lift);player.rotation=ground&&!hurt&&!close?Math.atan(grade)*.83:0;
  if(!reduced&&ground&&Math.abs(vx)>3.1)player.rotation+=.025*Math.sin(f*.85);
 
- player.alpha=inv>0&&inv<60&&life<3&&clock%8<4 ? .58 :1;
+ player.alpha=inv>0&&inv<60&&respawning&&clock%8<4 ? .58 :1;
  leo.setTexture(leoSheet,partner).setPosition(lx,205-hop);
  const lh=leoSheet==='greet'?[35,36,34,36,35,35,36,36,34,29,32,33,34,33,36,35][partner]:
   [35,35,33,35,35,35,35,35,28,35,33,30,35,35,34,33][partner];
@@ -354,6 +382,10 @@ function update(now,dt){
  world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);
  for(const h of hearts){h.s.y=h.light.y=h.b+(reduced?0:3*Math.sin(f/16+h.a));h.light.alpha=.42+.16*Math.cos(f/13+h.a)}
+ for(const item of bonuses)if(item.s.visible){
+  item.s.y=item.light.y=item.b+(reduced?0:3*Math.sin(f/15+item.a));
+  item.light.alpha=life===maxLife ? .22:.74+.22*Math.sin(f/12);
+ }
  drawSky(f);
  motes.forEach((m,i)=>{
  m.visible=i<motes.length*particleBudget;if(!m.visible)return;

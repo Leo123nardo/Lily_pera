@@ -85,16 +85,43 @@ function belowAt(a,feet){
  surfacesAt(a,0,(h,p)=>{if(h>=feet-1&&h<nearest){nearest=h;support=p}});
  return support;
 }
-function landOnSurface(prev,wasGround){
- let top=999,next=null;
- function test(h,p){
-  if(h<top&&((wasGround&&Math.abs(prev-h)<7)||(prev<=h+1&&y>=h&&vy>=0))){top=h;next=p}
+// Sample the path of the paws, including the leading edge during a dash.
+function landOnSurface(prev,wasGround,from=x){
+ const target=x,dy=y-prev,steps=Math.max(1,Math.ceil(Math.abs(target-from)));
+ let supported=wasGround,sole=prev;
+ for(let i=1;i<=steps;i++){
+  const u=from+(target-from)*i/steps;
+  const height=prev+dy*i/steps;
+  let top=Infinity,next=null;
+  function test(h,p){
+   const step=supported&&Math.abs(sole-h)<=10;
+   const crossing=vy>=0&&sole<=h+1&&height>=h;
+   const lip=vy>=0&&height>=h&&sole-h<=7&&(!p||p.hole!==undefined);
+   if(h<top&&(step||crossing||lip)){top=h;next=p}
+  }
+  surfacesAt(u,4,test);
+  // Permit a toe landing only over empty space, not across a whole missing board.
+  if(!Number.isFinite(top)&&belowAt(u,0)===undefined){
+   surfacesAt(u-6,0,test);surfacesAt(u+6,0,test);
+  }
+  if(!Number.isFinite(top)){
+   const support=belowAt(u,0);
+   // A missed jump cannot travel through a cliff face and look like a fall on land.
+   if((support===null||support?.hole===false)&&height>surfaceY(u,support)+7){
+    x=from+(target-from)*(i-1)/steps;vx=dash=0;
+    foot=null;grade=0;return false;
+   }
+   sole=height;supported=false;foot=null;grade=0;
+   continue;
+  }
+  if(!supported&&vy>2){
+   land=6;burst(u,top,next?.stone?0xd99a6c:0xffbad8,5);
+   if(next&&!next.stone)next.v+=1.5;
+  }
+  sole=top;supported=true;foot=next;grade=next?0:slopeAt(u);
  }
- surfacesAt(x,3,test);
- foot=next;grade=top<300&&!next?slopeAt(x):0;
- if(top>300)return false;
- if(!wasGround&&vy>2){land=6;burst(x,top,next?.stone?0xd99a6c:0xffbad8,5);if(next&&!next.stone)next.v+=1.5}
- y=top;vy=0;return true;
+ if(supported){y=sole;vy=0}
+ return supported;
 }
 
 // Bake the rock strata, grass fringe and flower clusters once, in camera-sized strips.
@@ -169,14 +196,49 @@ function ravine(a,b){
  }
  tex.refresh();terrainArt.push(img(a,165,'water'+a).setOrigin(0));
 }
+// Native-resolution wood tiles. The top pixel row is the collision line.
+function plankTextures(){
+ for(let id=0;id<12;id++){
+  const festival=id>=6,weak=id%6>=3,n=id%3;
+  const tex=scene.textures.createCanvas('plank'+id,widthBoard,15),c=tex.context;
+  const rect=(u,v,w,h,color)=>{c.fillStyle=color;c.fillRect(u,v,w,h)};
+  const edge='#371b35',light=weak?'#ffb185':'#ffdf8a';
+  rect(0,0,22,13,edge);rect(1,12,20,2,edge);
+  rect(1,1,20,6,weak?'#dc6144':['#e3944a','#ec9958','#edaf62'][n]);
+  rect(1,0,20,1,light);rect(1,1,20,1,weak?'#f78659':'#ffbd6e');
+  for(let j=0;j<3;j++){
+   const a=2+(n*5+j*7)%11,b=2+j*2;
+   rect(a,b,6,1,weak?'#973548':'#b5613a');rect(a+5,b-1,3,1,light);
+  }
+  rect(1,7,20,1,light);
+  rect(1,8,20,4,festival?'#93233d':'#88394a');
+  rect(2,8,18,1,festival?'#ff5846':'#c76c41');
+  rect(6,10,7,1,festival?'#531437':'#652338');
+  for(const a of [2,17]){
+   rect(a,8,3,4,edge);rect(a,8,2,3,festival?'#f89435':'#b4a1a3');rect(a,8,1,1,'#fff6ba');
+  }
+  if(festival){rect(1,12,20,1,'#ed9136');rect(9,9,3,2,'#ffd460')}
+  if(weak){
+   [10,9,9,10,11,12,11,10,9,9,8,8,7].forEach((u,v)=>{
+    rect(u,v,2,1,edge);rect(u+2,v,1,1,'#ffbe79');
+   });
+   rect(12,4,4,1,edge);rect(15,3,2,1,edge);
+  }
+  tex.refresh();
+ }
+}
 function createPradera(){
+ plankTextures();
  for(const {a,b} of bridges)ravine(a,b);
  for(let i=0;i<endX;i+=480)paintStrip(i);
  for(const p of branches){
   p.art=img((p.a+p.b)/2,p.h,'jardin',p.stone?1:0).setOrigin(.5,p.stone ? .22:.28).setDisplaySize(p.b-p.a,p.stone?42:37);
  }
  for(const {a,b,deck,festival} of bridges){
-  for(const p of deck)if(!p.hole)p.board=img(p.a,p.h,'jardin',p.weak?5:4).setOrigin(0).setDisplaySize(widthBoard,11);
+  for(const [i,p] of deck.entries())if(!p.hole){
+   const id=(festival?6:0)+(p.weak?3:0)+(i%3);
+   p.board=img(p.a,p.h,'plank'+id).setOrigin(0);
+  }
  }
  for(const a of stops.slice(1))flags.push({a,s:img(a,levelAt(a)-33,'heart').setScale(.68)});
  for(let a=45;a<endX;a+=73)if(floorMap[a]<270)flowers.push(a);
@@ -295,9 +357,22 @@ function drawPradera(f){
     }
     continue;
    }
-   p.board.y=v;p.board.setTint(p.weak?0xffab9f:dark?0xc2b4ff:0xffffff);
+   p.board.y=v;p.board.setTint(dark?0xd4c5ff:0xffffff);
+   if(!p.weak&&i%4===1){
+    const sway=2*Math.sin(t/31+i);
+    for(let j=0;j<5;j++){
+     const q=u+8+j*2+sway*j*.25;
+     box(q,v+13+j,4,4,dark?0x28646b:0x477322);
+     box(q,v+13+j,3,2,dark?0x5fcab4:0xa7d337);
+    }
+    box(u+11+sway,v+13,5,8,0xfe79ae);box(u+9+sway,v+15,9,4,0xffb4ce);box(u+12+sway,v+16,3,2,0xffea85);
+   }
    if(p.weak){
     const h=Math.round(v);
+    if(p.age>0){
+     const jolt=reduced?0:Math.sin(p.age*1.8);
+     box(u+8+jolt,h-11,5,6,0xffcf4a);box(u+9+jolt,h-4,3,2,0xffcf4a);
+    }
     box(u+7,h,4,1,0xffe5a5);
     line(u+9,h,u+13,h+5,2,0x361931);
     if(p.age>10)line(u+13,h+5,u+6,h+9,2,0x361931);
