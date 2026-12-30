@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const course=[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]];
 const sheets={
+ transition:['transition',[[36,54,256,231],[345,64,258,221],[653,71,259,214],[964,80,265,206],[32,380,261,201],[348,380,258,204],[659,381,256,202],[968,382,258,202],[29,671,246,217],[341,678,247,207],[649,673,239,215],[958,728,271,160],[26,1060,268,156],[340,1014,250,199],[644,995,248,219],[961,981,234,232]]],
+ greet:['greet',[[63,31,237,264],[365,24,237,271],[660,36,243,259],[979,20,225,275],[64,335,236,265],[353,335,256,266],[646,325,263,276],[955,327,261,274],[60,653,240,259],[339,686,271,226],[639,667,263,245],[940,656,276,256],[22,961,284,269],[345,976,265,256],[634,957,270,275],[932,965,291,267]]],
  rest:['rest',[[31,24,242,267],[336,29,249,262],[641,65,251,226],[954,49,245,242],[30,372,272,214],[335,348,266,233],[637,344,266,229],[946,368,278,226],[41,639,228,259],[324,686,271,209],[630,716,284,184],[955,686,244,214],[32,1006,238,223],[323,999,259,225],[630,977,275,250],[946,955,230,272]]],
  partner:['partner',[[64,33,234,262],[363,34,236,261],[657,54,250,241],[975,38,231,257],[63,336,235,264],[353,339,253,261],[654,337,254,264],[979,340,234,261],[25,702,274,211],[349,643,257,270],[654,633,261,248],[956,674,281,239],[35,950,262,286],[332,956,270,280],[629,965,283,271],[942,968,286,268]]],
  motion:['motion',[[28,55,273,215],[346,61,264,208],[656,71,256,199],[973,66,251,203],[28,377,256,205],[338,372,263,209],[650,369,261,213],[963,364,267,203],[32,658,244,250],[340,659,251,198],[655,675,252,174],[963,673,258,210],[24,1013,255,194],[331,986,241,220],[632,993,273,203],[954,971,240,237]]],
@@ -62,7 +64,7 @@ window.onblur=()=>{inputs.clear();if(mode==='play')pause()};
 function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
- for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion'].includes(k)?'':'../')+file+'.png');
+ for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet'].includes(k)?'':'../')+file+'.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
@@ -97,7 +99,7 @@ function create(){
 }
 function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s}
 function spawn(){
- restTicks=stridePhase=0;x=course[checkpoint][0]+38;y=course[checkpoint][1];vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,1080)
+ runTicks=settle=restTicks=stridePhase=0;x=course[checkpoint][0]+38;y=course[checkpoint][1];vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,1080)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
@@ -156,6 +158,9 @@ function tick(){
  }
  ground=on;
  restTicks=ground&&Math.abs(vx)<=.4?restTicks+1:0;
+ if(!ground||dash||land){runTicks=dir?15:0;settle=0}
+ else if(dir){runTicks++;settle=0}
+ else{settle=runTicks?16:Math.max(0,settle-1);runTicks=0}
  if(ground)stridePhase+=Math.abs(vx);
  if(on)for(const i of [4,8])if(checkpoint<i&&x>=course[i][0]&&y===course[i][1]){
  checkpoint=i;burst(course[i][0]+21,y-32,0xffec91,16);beep(690)
@@ -173,7 +178,7 @@ function tick(){
  if(on&&x>=1494){mode='hug';finish=132;x=1493;face=1;vx=0;burst(1506,168,0xff7399,25);beep(810,.35)}
 }
 function damage(){life--;hud();mode='hurt';finish=42;inputs.clear();beep(98,.3);burst(x,y-14,0xff5786,16)}
-let restTicks=0, stridePhase=0, butterfly, kiss;
+let runTicks=0, settle=0, restTicks=0, stridePhase=0, butterfly, kiss;
 function createExtras(){
  kiss=img(1506,160,'heart').setVisible(false);
  const wings=scene.textures.createCanvas('petalWings',11,8);
@@ -192,8 +197,13 @@ const repose=[
  [160,1],[197,4],[207,5],[217,6],[227,7],[235,4],[243,1],
  [277,4],[287,5],[297,6],[307,7],[315,4],[323,1],[364,0],
  [418,2],[430,8],[455,3],[468,2],[485,9],[512,10],[534,11],
- [776,12],[796,13],[818,14],[845,4],[856,15],[878,0]
+ [776,12],[796,13],[818,14],[845,4],[878,15],[895,0]
 ];
+const stand=[[0,0],[3,1],[6,2],[9,3],[11,4],[13,5]];
+const sit=[[0,6],[4,7],[8,1],[12,0]];
+const recover=[[0,8],[5,9],[10,10],[16,11],[21,12],[28,13],[33,14],[38,15]];
+const greeting=[[0,0],[10,1],[19,2],[32,3],[45,4],[53,5],[61,6],[68,7],[75,6],[82,7],[89,6],[96,5],[104,8],
+ [117,9],[126,10],[136,11],[144,12],[155,11],[163,10],[171,9],[179,13],[188,14],[197,15],[208,14],[216,0]];
 const leoRest=[[0,0],[72,1],[79,3],[134,4],[142,5],[149,6],[167,5],[174,4],[182,7],[229,2],[237,0]];
 const leap=[[0,8],[6,9],[14,10],[23,11],[31,0]];
 const welcome=[[0,0],[9,8],[17,9],[26,10],[35,11],[43,0],[54,12],[64,13],[77,14],[90,15]];
@@ -206,8 +216,8 @@ function drawCerezo(f){
  const close=mode==='hug'||mode==='win',hurt=mode==='hurt'||mode==='lost';
  const idle=reduced?0:restTicks%912,breath=reduced?0:Math.sin(f/18)*.55;
  const pace=Math.floor(stridePhase/3)%8;
- let texture='rest',lily=frameAt(repose,idle),partner=frameAt(leoRest,reduced?0:f%284);
- let lift=0,hop=0,px=x-3*face,lx=1519;
+ let texture='rest',lily=frameAt(repose,idle),partner=frameAt(leoRest,reduced?0:f%512);
+ let leoSheet='partner',lift=0,hop=0,px=x-3*face,lx=1519;
  kiss.visible=butterfly.visible=false;
  if(close){
   const age=reduced?132:132-finish;
@@ -218,10 +228,16 @@ function drawCerezo(f){
   px=1487+4.5*approach;lx=1526-4.5*approach;
   kiss.setVisible(age>=78).setAlpha(clamp((age-78)/12,0,1)).setPosition(1506,159-2*breath).setScale(1.2+.15*breath);
  }else{
-  if(x>1360&&!reduced&&f%121<44){
+  if(!reduced&&x<=1360&&f%512>=284){
+   leoSheet='greet';partner=frameAt(greeting,f%512-284);
+  }else if(x>1360&&!reduced&&f%121<44){
    partner=frameAt(leap,f%121);hop=6*arc(f%121-6,18);
   }
-  if(hurt||dash||!ground||land||Math.abs(vx)>.4){
+  if(!reduced&&hurt){
+   texture='transition';lily=frameAt(recover,42-finish);lift=10*arc(42-finish,17);
+  }else if(!reduced&&(settle||(runTicks>0&&runTicks<15))&&!dash&&ground&&!land){
+   texture='transition';lily=settle?frameAt(sit,16-settle):frameAt(stand,runTicks);
+  }else if(hurt||dash||!ground||land||Math.abs(vx)>.4){
    texture='motion';
    if(hurt){lily=15;lift=12*arc(finish,42)}
    else if(dash)lily=14;
@@ -229,6 +245,8 @@ function drawCerezo(f){
    else if(land>2)lily=12;
    else if(Math.abs(vx)<.85)lily=13;
    else{lily=pace;lift=[2,0,0,1,0,0,1,2][pace]}
+  }else if(idle>=850&&idle<878){
+   texture='transition';lily=idle<861?13:idle<873?14:15;
   }else if(idle>=142&&idle<372){
    const t=idle-142;
    const strength=Math.min(1,t/32,(230-t)/40);
@@ -237,14 +255,16 @@ function drawCerezo(f){
    butterfly.setVisible(true).setAlpha(strength).setPosition(x+face*(18+8*Math.cos(t/17)+22*(1-strength)),y-38-6*Math.sin(t/11)-20*(1-strength)).setScale(.64+.32*Math.sin(t/2),1);
   }
  }
- const h=texture==='rest'?[34,34,30,32,28,30,30,29,34,26,23,24,25,27,29,34][lily]:
+ const h=texture==='transition'?[34,32,31,29,28,28,29,29,31,30,31,23,23,29,32,34][lily]:
+  texture==='rest'?[34,34,30,32,28,30,30,29,34,26,23,24,25,27,29,34][lily]:
   [28,28,27,27,27,28,28,28,32,27,24,28,26,29,26,31][lily];
  player.setTexture(texture,lily).setFlipX(face<0);
  player.setDisplaySize(h*player.frame.width/player.frame.height,h+(texture==='rest'?breath:0));
- player.setPosition(px,y-lift);player.rotation=hurt?face*.2:0;
+ player.setPosition(px,y-lift);player.rotation=0;
  player.alpha=inv>0&&inv<60&&life<3&&clock%8<4 ? .58 :1;
- leo.setFrame(partner).setPosition(lx,205-hop);
- const lh=[35,35,33,35,35,35,35,35,28,35,33,30,35,35,34,33][partner];
+ leo.setTexture(leoSheet,partner).setPosition(lx,205-hop);
+ const lh=leoSheet==='greet'?[35,36,34,36,35,35,36,36,34,29,32,33,34,33,36,35][partner]:
+  [35,35,33,35,35,35,35,35,28,35,33,30,35,35,34,33][partner];
  leo.setDisplaySize(lh*leo.frame.width/leo.frame.height,lh-breath);
 }
 function update(now,dt){
