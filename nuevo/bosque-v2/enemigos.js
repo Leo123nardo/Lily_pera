@@ -28,7 +28,7 @@ function enter(e,state,duration){
 }
 function park(e){
  e.a=e.home;e.bottom=levelAt(e.a)-(e.type===2?57:0);
- e.dir=-1;e.wave=0;e.speed=0;e.active=false;
+ e.dir=-1;e.wave=0;e.speed=0;e.active=false;e.support=undefined;
  e.s.visible=e.halo.visible=false;
  enter(e,'idle',e.type===0?42:60);
 }
@@ -43,6 +43,33 @@ function safeTarget(from,to){
  for(let j=from;Math.abs(j-to)>1;j+=d)if(floorMap[Math.round(j+d*8)]>300)return j;
  return to;
 }
+function airHeight(a){
+ const top=surfaceY(a,belowAt(a,0));
+ return Math.min(levelAt(a)-61,top-31);
+}
+function recoverBee(e){
+ e.support=undefined;
+ enter(e,'return',Math.max(38,Math.ceil(Math.abs(e.home-e.a)/1.8)));
+}
+function dive(e,p){
+ // Sweep across the dive so a fast bee can't tunnel through a narrow plank.
+ const u=p*p,a=e.from+(e.to-e.from)*u;
+ const h=e.startY+(e.aim-e.startY)*u;
+ const steps=Math.max(1,Math.ceil(Math.abs(a-e.a)));
+ const from=e.a,feet=e.bottom;
+ for(let i=1;i<=steps;i++){
+  const pos=from+(a-from)*i/steps,next=feet+(h-feet)*i/steps;
+  const support=belowAt(pos,e.bottom),top=surfaceY(pos,support);
+  e.a=pos;
+  if(next>=top){
+   e.bottom=top;e.support=support;
+   if(support&&!support.stone)support.v+=.65;
+   impact(e);return;
+  }
+  e.bottom=next;
+ }
+ if(p>=1)recoverBee(e);
+}
 function launch(e){
  const k=e.type;
  e.dir=x<e.a?-1:1;
@@ -51,6 +78,10 @@ function launch(e){
  if(k===3)e.to=clamp(e.to,arena.left+28,arena.right-30);
  if(k===0)e.to=safeTarget(e.a,e.to);
  if(k===1)e.speed=2.4;
+ if(k===2){
+  const h=surfaceY(e.to,belowAt(e.to,e.bottom));
+  e.aim=Number.isFinite(h)?h+2:levelAt(e.to)+10;
+ }
  enter(e,'attack',[38,48,26,34+4*e.hp][k]);
 }
 function impact(e){
@@ -69,7 +100,7 @@ function enemyStep(e){
   if(!boss){
    const a=e.home+(bee?19:k?26:8)*Math.sin(f/(bee?26:43));
    e.dir=a<e.a?-1:1;e.a=a;
-   e.bottom=levelAt(a)-(bee?61+7*Math.sin(f/13):0);
+   e.bottom=bee?airHeight(a)-7*Math.sin(f/13):levelAt(a);
   }
   if(Math.abs(x-e.a)<e.kind.range&&(!boss||x>=arena.left)&&
      (bee||boss||Math.abs(y-e.bottom)<68)){
@@ -93,28 +124,33 @@ function enemyStep(e){
   if(p>=1)launch(e);
   break;
  case 'attack':
+  if(bee){dive(e,p);if(e.state==='attack'&&t%4===0)burst(e.a-e.dir*8,e.bottom-10,e.kind.color,2);break}
   if(k===1){
    e.speed=clamp(e.speed+.08+slopeAt(e.a)*e.dir*.62,1.35,4.65);
    if(floorMap[Math.round(e.a+e.dir*14)]>300||Math.abs(e.a-e.home)>168){impact(e);break}
    e.a+=e.speed*e.dir;e.bottom=levelAt(e.a);
    if(!reduced&&t%6===0)burst(e.a-9*e.dir,e.bottom,0xe9ad76,2);
   }else{
-   const u=bee?p*p:p;
+   const u=p;
    e.a=e.from+(e.to-e.from)*u;
-   e.bottom=e.startY+(levelAt(e.to)-e.startY)*u-(bee?0:(boss?82:49)*Math.sin(Math.PI*p));
-   if(bee)e.bottom=Math.min(e.bottom,levelAt(e.a));
+   e.bottom=e.startY+(levelAt(e.to)-e.startY)*u-(boss?82:49)*Math.sin(Math.PI*p);
    if(!reduced&&t%4===0)burst(e.a-e.dir*8,e.bottom-10,e.kind.color,2);
   }
   if(p>=1)impact(e);
   break;
  case 'stun':
+  if(bee){
+   const h=surfaceY(e.a,e.support);
+   if(!Number.isFinite(h)||p>=1){recoverBee(e);break}
+   e.bottom=h;break;
+  }
  case 'hit':
   if(p>=1)enter(e,'return',boss?28:Math.max(30,Math.ceil(Math.abs(e.home-e.a)/1.8)));
   break;
  case 'return':
   e.dir=e.home<e.a?-1:1;
   e.a=e.from+(e.home-e.from)*(.5-.5*Math.cos(p*Math.PI));
-  e.bottom=levelAt(e.a)-(bee?61*Math.sin(p*Math.PI/2):0);
+  e.bottom=bee?e.startY+(airHeight(e.a)-e.startY)*Math.sin(p*Math.PI/2):levelAt(e.a);
   if(p>=1)enter(e,'idle',42);
   break;
  case 'fade':
@@ -187,6 +223,7 @@ function drawEnemy(e){
   else if(bee){r=-dir*(.34-.58*p);h+=cycle*2}
   else{w*=1+.15*arc;h*=1-.15*arc;r=dir*(p-.5)*.65}
  }else{
+  if(bee&&state==='stun'&&e.support===null)r=Math.atan(slopeAt(a));
   pose=3;h=kind.h*[.56,.78,.58,.63][k];w*=1.16;
   if(state==='fade'){
    up=arc*(boss?26:13);w*=1-p*p;h*=1-p*p;r=dir*p*.8;alpha=1-p*p;
@@ -222,7 +259,8 @@ function drawEnemy(e){
   g.fillStyle(0xffed66).fillRect(a-1,v,2,7).fillRect(a-1,v+9,2,2);
   if(state==='wind'&&k!==1){
    const u=clamp(x,boss?arena.left+28:a-(bee?165:110),boss?arena.right-30:a+(bee?165:110));
-   g.lineStyle(2,0xff729c,.8).strokeEllipse(u,levelAt(u),24-9*p,5);
+   const aimY=bee?surfaceY(u,belowAt(u,bottom)):levelAt(u);
+   if(Number.isFinite(aimY))g.lineStyle(2,0xff729c,.8).strokeEllipse(u,aimY,24-9*p,5);
   }
  }
  if(state==='stun'){

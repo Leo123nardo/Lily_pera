@@ -8,6 +8,7 @@ const sheets={
  partner:['partner',[[64,33,234,262],[363,34,236,261],[657,54,250,241],[975,38,231,257],[63,336,235,264],[353,339,253,261],[654,337,254,264],[979,340,234,261],[25,702,274,211],[349,643,257,270],[654,633,261,248],[956,674,281,239],[35,950,262,286],[332,956,270,280],[629,965,283,271],[942,968,286,268]]],
  motion:['motion',[[28,55,273,215],[346,61,264,208],[656,71,256,199],[973,66,251,203],[28,377,256,205],[338,372,263,209],[650,369,261,213],[963,364,267,203],[32,658,244,250],[340,659,251,198],[655,675,252,174],[963,673,258,210],[24,1013,255,194],[331,986,241,220],[632,993,273,203],[954,971,240,237]]],
  meadow:['pradera-sprites',[[14,90,392,234],[420,59,403,288],[840,90,400,264],[40,461,350,306],[449,474,358,289],[893,475,311,276],[29,943,375,234],[459,876,332,314],[861,950,363,228]]],
+ jardin:['jardin',[[38,135,564,226],[674,125,526,269],[77,462,359,427],[823,437,205,454],[37,1015,570,113],[648,1016,567,112]]],
  ...foeSheets};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='loading',night=false,fx=true,ac,scene,player,leo,world,shade,shadow,sky,glow;
@@ -64,7 +65,7 @@ window.onblur=()=>{inputs.clear();if(mode==='play')pause()};
 function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
- for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos'].includes(k)?'':'../')+file+'.png');
+ for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos','jardin'].includes(k)?'':'../')+file+'.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
@@ -75,6 +76,7 @@ function create(){
  shade=this.add.image(0,-28,'night').setOrigin(0).setDisplaySize(1060,596).setAlpha(0);
  const halo=this.textures.createCanvas('halo',96,96),c=halo.context,g=c.createRadialGradient(48,48,0,48,48,48);
  g.addColorStop(0,'#fff7acaf');g.addColorStop(1,'#ffac4200');c.fillStyle=g;c.fillRect(0,0,96,96);halo.refresh();
+ createTwilight();
  if(!reduced)breeze=this.add.graphics();
  world=this.add.container(0,0).setScale(2);
  const heart=this.textures.createCanvas('heart',15,14),pen=heart.context;
@@ -116,8 +118,8 @@ function tick(){
  if(inv)inv--;if(cool)cool--;if(land)land--;
  if(ground)grace=6;else if(grace)grace--;
  if(dir&&!dash)face=dir;
- if(queue&&grace&&!dash){vy=foot?.art?-9.45:-8;
- if(foot?.art){foot.v=-2;burst(x,y,0xff8cbd,8)}
+ if(queue&&grace&&!dash){vy=foot?.art&&!foot.stone?-9.45:-8;
+ if(foot?.art&&!foot.stone){foot.v=-2;burst(x,y,0xff8cbd,8)}
  foot=null;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
  if(queue)queue--;
  const prev=y;
@@ -252,23 +254,72 @@ function drawCerezo(f){
 }
 // Screen-space effects behind all walkable surfaces. No per-frame texture creation.
 let breeze;
+let particleBudget=1,averageMs=16,twilight;
+function createTwilight(){
+ const tex=scene.textures.createCanvas('twilight',2,270);
+ const c=tex.context,skyGradient=c.createLinearGradient(0,0,0,270);
+ for(const [y,color] of [[0,'#973973'],[.26,'#ff6783'],[.48,'#ffac55'],[.62,'#ffbf5990'],[1,'#da574200']])skyGradient.addColorStop(y,color);
+ c.fillStyle=skyGradient;c.fillRect(0,0,2,270);tex.refresh();
+ twilight=scene.add.image(0,0,'twilight').setOrigin(0).setDisplaySize(960,540).setAlpha(0);
+}
+function gardenWind(g,t,moon,wrap){
+ const sunset=twilight.alpha,day=1-moon;
+ // Local breeze rolls in from the left, then breaks into individual petals.
+ for(let j=0;j<Math.floor(28*particleBudget);j++){
+  const u=((t*1.28+1600-j*23)%1600)-90;
+  if(u<0||u>970)continue;
+  const a=t/27+j*.54,v=145+46*Math.sin(u/121+t/81)+23*Math.sin(a);
+  const w=Math.round(2+7*Math.abs(Math.cos(a)));
+  const color=moon>.5?0xffc7ff:sunset>.28?0xffcf4f:0xff94bc;
+  g.fillStyle(color,.82).fillRect(u,v,w,4).fillRect(u+Math.sin(a)*3,v-3,w*.67,4);
+  g.fillStyle(0xfff7eb,.93).fillRect(u+1,v-2,2,2);
+ }
+ for(let j=0;j<Math.ceil(5*particleBudget);j++){
+  const phase=t/51+j*47;
+  const u=wrap(191*j-cam*.64+42*Math.sin(phase)),v=324+43*Math.cos(phase*1.3)-j*10;
+  const flap=2+6*Math.abs(Math.sin(t/4+j));
+  for(const sign of [-1,1]){
+   const w=flap*sign;
+   g.fillStyle(0x401b58,.88).fillTriangle(u,v,u+w,v-9,u+w,v+3);
+   g.fillStyle(moon>.5?0x8cffff:j%2?0x5bceff:0xffde91).fillTriangle(u,v,u+w*.84,v-6,u+w*.84,v+2);
+   g.fillStyle(0xfffcff).fillRect(u+w*.68,v-4,2,2);
+  }
+  g.fillStyle(0x492648).fillRect(u-1,v-3,2,7);
+ }
+ for(let i=0;i<16*particleBudget;i++){
+  const u=wrap(i*129+t*.41-cam*.3),v=340+68*Math.sin(i+t/151)-i*6;
+  g.fillStyle(0xfffbd6,.8*day).fillRect(u,v,5,2).fillRect(u+2,v-2,1,6);
+  g.fillStyle(0xfffbd6,.5*day).fillRect(u+1,v+4,1,4);
+ }
+ if(moon>.05){
+  const r=(t%540)/72;
+  if(r<1){
+   const u=875-410*r,v=33+133*r;
+   g.lineStyle(2,0xffd79c,moon*Math.sin(r*Math.PI)).lineBetween(u,v,u+88,v-29);
+   g.fillStyle(0xfff6bf,moon).fillRect(u,v,5,5);
+  }
+  for(let j=0;j<3;j++)g.fillStyle(0x9be5ff,.05*moon).fillTriangle(817+sky.x,55,480+j*64,382,535+j*64,382);
+ }
+}
 function drawSky(t){
+ twilight.alpha=clamp((x-14800)/1600,0,1)*(1-shade.alpha)*.53;
  if(!breeze)return;
  const g=breeze.clear(),moon=shade.alpha,day=1-moon;
  const wrap=u=>((u%1040)+1040)%1040-40;
+ gardenWind(g,t,moon,wrap);
  if(day>.01){
   for(let i=0;i<5;i++){
    const a=945-i*50+sky.x+16*Math.sin(t/190+i),w=12+i*8;
    g.fillStyle(0xfff7bf,day*(.045+.022*Math.cos(t/80+i)));
    g.fillTriangle(a,-2,a+w,-2,a-455,338);
   }
-  for(let i=0;i<32;i++){
+  for(let i=0;i<32*particleBudget;i++){
    const u=wrap(i*107+t*.36-cam*.28),v=310+(i*37)%129;
    g.fillStyle(0xfff7a4,day*(.24+.19*Math.sin(t/28+i)));
    for(let j=0;j<5;j++)g.fillRect(Math.floor(u+j*4),Math.round(v+2*Math.sin(j*.7+t/18+i)),3,2);
   }
  }
- for(let i=0;i<45;i++){
+ for(let i=0;i<45*particleBudget;i++){
   const u=Math.round(wrap(137*i-cam*.13+t*.29+18*Math.sin(t/55+i)));
   const v=Math.round((i*79+t*.32)%530+9*Math.sin(i+t/33));
   const pulse=.5+.5*Math.sin(i+t/25);
@@ -292,6 +343,8 @@ function update(now,dt){
  if(mode==='pause'&&night===Boolean(Math.round(shade.alpha))&&Math.abs(shade.alpha-Number(night))<.01)return;
  const playing=mode==='play'||mode==='hurt'||mode==='hug';
  if(playing){
+ averageMs+=(Math.min(80,dt)-averageMs)*.04;
+ if(averageMs>25)particleBudget=.55;else if(averageMs<19)particleBudget=1;
  acc+=Math.min(100,dt);
  while(acc>=1000/60){acc-=1000/60;tick();if(mode==='win'||mode==='lost')break}
  }
@@ -303,6 +356,7 @@ function update(now,dt){
  for(const h of hearts){h.s.y=h.light.y=h.b+(reduced?0:3*Math.sin(f/16+h.a));h.light.alpha=.42+.16*Math.cos(f/13+h.a)}
  drawSky(f);
  motes.forEach((m,i)=>{
+ m.visible=i<motes.length*particleBudget;if(!m.visible)return;
  const near=i%3===0;
  m.x=((i*97+f*(near ? .52 :.23)-cam*(near?2.28:.48))%1030+1030)%1030-30;
  m.y=(i*83+f*(near ? .52 :.22)+15*Math.sin(i+f/45))%580;

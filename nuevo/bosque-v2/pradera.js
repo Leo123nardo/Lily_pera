@@ -7,15 +7,15 @@ const hills=[],gaps=[],branches=[],bridges=[],heartsAt=[],foes=[];
 const widthBoard=22;
 function hill(a,w,depth){hills.push([a,w,depth])}
 function gap(a,w){gaps.push([a,a+w])}
-function limb(a,h,w){branches.push({a,b:a+w,h,dy:0,v:0})}
+function limb(a,h,w,stone=false){branches.push({stone,a,b:a+w,h,dy:0,v:0})}
 function bridge(a,n,holes,weak){
  gap(a,n*widthBoard);
- const deck=Array.from({length:n},(_,i)=>({a:a+i*widthBoard,b:a+(i+1)*widthBoard,h:205+18*Math.sin(Math.PI*(i+.5)/n),dy:0,v:0,hole:holes.includes(i),weak:weak.includes(i),age:0}));
- bridges.push({a,b:a+n*widthBoard,deck});
+ const deck=Array.from({length:n},(_,i)=>({a:a+i*widthBoard,b:a+(i+1)*widthBoard,h:205+(a===16000?-22:18)*Math.sin(Math.PI*(i+.5)/n),dy:0,v:0,hole:holes.includes(i),weak:weak.includes(i),age:0}));
+ bridges.push({festival:a===16000,a,b:a+n*widthBoard,deck});
 }
 function grove(a){
- limb(a+55,153,112);limb(a+225,105,148);limb(a+430,134,144);
- limb(a+624,96,129);limb(a+818,125,163);limb(a+1030,150,96);
+ limb(a+55,153,112);limb(a+225,105,148,true);limb(a+430,134,144,true);
+ limb(a+624,96,129);limb(a+818,125,163,true);limb(a+1030,150,96);
 }
 function ramp(a,w){
  hill(a-390,300,31);hill(a-120,240,-34);gap(a,w);
@@ -25,7 +25,7 @@ for(const a of [2170,2940,3750,4270,11300,12060,12900,13400])ramp(a,a<4400?53:72
 for(const a of [4580,6190,7770,9320])grove(a);
 gap(5920,45);gap(7425,48);gap(9000,48);gap(10550,50);
 hill(5610,300,-25);hill(7310,240,-34);hill(8850,315,-33);hill(10360,320,-30);
-for(const a of [10890,11600,12440,13000]){limb(a,138,90);limb(a+143,93,107)}
+for(const a of [10890,11600,12440,13000]){limb(a,138,90);limb(a+143,93,107,true)}
 bridge(13800,32,[9,22],[4,5,14,15,16,26,27]);
 bridge(14920,30,[6,17,25],[2,3,10,11,12,20,21,22]);
 bridge(16000,35,[8,9,20,29],[3,4,13,14,15,23,24,25,31]);
@@ -51,6 +51,7 @@ function resetSurfaces(){
 function springs(){
  wind=0;
  for(const p of branches){
+  if(p.stone)continue;
   p.v=(p.v+((p===foot?5:0)-p.dy)*.18)*.76;p.dy+=p.v;
  }
  for(const {a,b,deck} of bridges){
@@ -65,20 +66,34 @@ function springs(){
   }
  }
 }
+// null is earth, undefined is open air. Objects keep identity as the deck flexes.
+function surfaceY(a,s){
+ if(s===undefined)return Infinity;
+ if(s===null)return floorMap[Math.round(a)]<300?levelAt(a):Infinity;
+ return s.hole||s.age>=39?Infinity:s.h+s.dy;
+}
+function surfacesAt(a,margin,visit){
+ if(floorMap[Math.round(a)]<300)visit(levelAt(a),null);
+ for(const p of branches)if(a>=p.a-margin&&a<=p.b+margin)visit(p.h+p.dy,p);
+ for(const {a:left,b,deck} of bridges)if(a>=left&&a<b){
+  const p=deck[Math.floor((a-left)/widthBoard)];
+  if(!p.hole&&p.age<39)visit(p.h+p.dy,p);
+ }
+}
+function belowAt(a,feet){
+ let nearest=Infinity,support;
+ surfacesAt(a,0,(h,p)=>{if(h>=feet-1&&h<nearest){nearest=h;support=p}});
+ return support;
+}
 function landOnSurface(prev,wasGround){
  let top=999,next=null;
  function test(h,p){
   if(h<top&&((wasGround&&Math.abs(prev-h)<7)||(prev<=h+1&&y>=h&&vy>=0))){top=h;next=p}
  }
- test(floorMap[Math.round(x)],null);
- for(const p of branches)if(x>=p.a-3&&x<=p.b+3)test(p.h+p.dy,p);
- for(const {a,b,deck} of bridges)if(x>=a&&x<b){
-  const p=deck[Math.floor((x-a)/widthBoard)];
-  if(!p.hole&&p.age<39)test(p.h+p.dy,p);
- }
+ surfacesAt(x,3,test);
  foot=next;grade=top<300&&!next?slopeAt(x):0;
  if(top>300)return false;
- if(!wasGround&&vy>2){land=6;burst(x,top,0xffbad8,5);if(next)next.v+=1.5}
+ if(!wasGround&&vy>2){land=6;burst(x,top,next?.stone?0xd99a6c:0xffbad8,5);if(next&&!next.stone)next.v+=1.5}
  y=top;vy=0;return true;
 }
 
@@ -158,11 +173,25 @@ function createPradera(){
  for(const {a,b} of bridges)ravine(a,b);
  for(let i=0;i<endX;i+=480)paintStrip(i);
  for(const p of branches){
-  p.art=img((p.a+p.b)/2,p.h,'meadow',1).setOrigin(.5,.35).setDisplaySize(p.b-p.a,41);
+  p.art=img((p.a+p.b)/2,p.h,'jardin',p.stone?1:0).setOrigin(.5,p.stone ? .22:.28).setDisplaySize(p.b-p.a,p.stone?42:37);
+ }
+ for(const {a,b,deck,festival} of bridges){
+  for(const p of deck)if(!p.hole)p.board=img(p.a,p.h,'jardin',p.weak?5:4).setOrigin(0).setDisplaySize(widthBoard,11);
  }
  for(const a of stops.slice(1))flags.push({a,s:img(a,levelAt(a)-33,'heart').setScale(.68)});
  for(let a=45;a<endX;a+=73)if(floorMap[a]<270)flowers.push(a);
  ink=scene.add.graphics();world.add(ink);
+ for(const bridge of bridges){
+  const {a,b,festival,deck}=bridge;
+  const sites=[[a,205],[b,205]];
+  if(festival)for(let j=6;j<deck.length-2;j+=6)if(!deck[j].hole&&!deck[j].weak)sites.push([deck[j].a+11,deck[j].h]);
+  bridge.posts=sites.map(([u,v])=>{
+   const post=img(u,v+5,'jardin',festival?3:2).setOrigin(festival ? .5 : u===b ? .17 : .83,1)
+    .setDisplaySize(festival?30:48,festival?67:55).setFlipX(u===b);
+   const lamp=festival?img(u,v-42,'halo').setDisplaySize(76,76):null;
+   return {post,lamp};
+  });
+ }
  for(const [a,b] of heartsAt)hearts.push({a,b,s:img(a,b,'heart'),light:img(a,b,'halo').setDisplaySize(34,34)});
 }
 function drawPradera(f){
@@ -183,6 +212,7 @@ function drawPradera(f){
   const b=levelAt(a),bend=Math.round(2*Math.sin(a+t/23)+(Math.abs(x-a)<16&&ground?face*4:0));
   line(a,b,a+bend,b-9,2,0x618228);
   box(a+bend-4,b-10,9,3,0xff96b3);box(a+bend-2,b-13,5,8,dark?0xffddfa:0xffc0d6);box(a+bend-1,b-10,3,3,0xffb721);
+  if(!dark&&Math.sin(t/22+a)>.75){box(a-5,b-3,3,1,0xffffff);box(a-4,b-4,1,3,0xccffff)}
   if(dark){const k=2*Math.sin(a+t/22);box(a+6+k,b-19+k,2,2,0xffff93)}
  }
  for(const [a,b] of gaps)if(visible(a)&&b-a<100){
@@ -199,29 +229,93 @@ function drawPradera(f){
   for(let j=0;j<22;j++)box(a+2+j,b-39+Math.sin(t/12-j/4)*1.6,1,14-Math.floor(j/2),checkpoint>i?0xff4474:0x825177);
   s.y=b-32;s.x=a+9;s.alpha=checkpoint>i?1:.65;
  }
- for(const {a,b,deck} of bridges){
-  if(b<cam-60||a>cam+540)continue;
-  const breeze=Math.sin(t/43);
-  for(let j=0;j<38;j++){
-   const u=a+95+(j*79+t*.34)%(b-a-190);
-   box(u,246+(j*17)%23,5+j%9,1,dark?0x9590fa:0xbcf5ff);
+ for(const p of branches)if(p.art.visible){
+  for(let j=0;j<2;j++){
+   const u=p.a+(j ? .72:.25)*(p.b-p.a),v=p.h+p.dy+(p.stone?19:12);
+   for(let m=0;m<(p.stone?6:2);m++){
+    const q=u+Math.sin(t/25+m*.17+u)*m;
+    box(q,v+m*2,2,3,0x435520);
+    box(q+(m%2?1:-2),v+m*2,3,2,dark?0x53b691:0x9dd737);
+   }
   }
-  for(const post of [a,b]){
-   box(post-4,165,8,42,0x482039);box(post-2,166,4,38,0xc57444);box(post-3,165,6,3,0xffc36f);
-   for(let j=0;j<18;j++)box(post+j*breeze,171+j*.55+Math.sin(j/3-t/8),3,4,0xff548a);
+ }
+ for(const {a,b,deck,festival,posts} of bridges){
+  const inView=b>=cam-60&&a<=cam+540;
+  for(const {post,lamp} of posts){
+   post.visible=inView&&visible(post.x);
+   if(lamp)lamp.visible=post.visible;
+  }
+  if(!inView)continue;
+  const breeze=Math.sin(t/43);
+  for(let j=0;j<particleBudget*85;j++){
+   const u=a+108+(j*79+t*.34)%(b-a-229);
+   if(!visible(u))continue;
+   const glint=festival&&Math.abs((u-a)%132-66)>45;
+   box(u,243+(j*17)%26,4+j%10,1,glint?0xffda87:dark?0x9590fa:0xd9ffff);
+   if(!(j%6))box(u+6,242+(j*17)%26,3,2,dark?0xb5d9ff:0xffffff);
+  }
+  for(let n=0;n<6;n++){
+   const u=a+113+(b-a-226)*n/5;
+   if(!visible(u))continue;
+   const v=249+Math.round(3*Math.sin(n*3.4));
+   box(u,v,12,5,0x383059);box(u+2,v-2,7,3,0x75507e);box(u+3,v-2,4,1,0xffb889);
+   for(let j=0;j<5;j++)box(u-3+j*4,v+4+Math.sin(t/7+j),3,2,dark?0xb6d6ff:0xffffff);
   }
   let last=a,high=171;
-  for(const p of deck){
-   const u=p.a,v=p.h+p.dy;
-   line(last,high,u+11,v-34,3,0x4d233a);line(last,high-1,u+11,v-35,1,0xffbc6b);
-   last=u+11;high=v-34;
-   if(p.hole||p.age>65)continue;
-   const drop=Math.max(0,p.age-38),h=v+drop*drop*.27+(p.age&&!drop?Math.sin(p.age*2):0);
-   if(!drop)line(last,high,last,h,2,0x743846);
-   box(u,h,22,10,0x341c33);box(u+1,h+1,20,6,p.weak?0x99414b:0xc66a42);
-   box(u+2,h+6,8,1,0x683246);box(u+7,h+3,8,1,0xf99763);box(u+1,h,20,2,p.weak?0xff8a79:0xffc881);box(u+3,h+3,2,2,0x5d2940);box(u+16,h+3,2,2,0x5d2940);
-   if(p.weak){line(u+9,h,u+12,h+4,2,0x43192d);line(u+12,h+4,u+9,h+6,1,0x43192d);if(p.age)line(u+9,h+6,u+13,h+10,2,0x42152b)}
+  for(const [i,p] of deck.entries()){
+   const u=p.a,v=p.h+p.dy,rail=(festival?p.h:v)-34;
+   if(visible(u)){
+    const layers=festival?[[7,0x451335],[4,0xc53240],[1,0xffbf68]]:[[4,0x451635],[2,0xcb8046],[1,0xffd989]];
+    for(const [w,c] of layers)line(last,high-(w===1?1:0),u+11,rail-(w===1?1:0),w,c);
+    if(festival){
+     line(last,high+13,u+11,rail+13,4,0x771630);
+     line(last,high+12,u+11,rail+12,1,0xff5752);
+     if(i%2===0&&!p.hole){
+      box(u+7,rail,8,34,0x53152e);box(u+9,rail,4,32,0xd63d36);
+      box(u+7,rail-2,8,6,0xf8a340);box(u+9,rail-1,3,3,0xffed92);
+      if(i%4===0){
+       const swing=breeze*4;
+       line(u+11,v+8,u+11+swing,v+18,1,0xfca650);
+       box(u+8+swing,v+17,7,5,0xffbe45);box(u+10+swing,v+21,3,7,0xcc253f);
+      }
+     }
+    }else{
+     for(let j=1;j<5;j++)line(last+4*j,high+(rail-high)*j/5+1,last+4*j+2,high+(rail-high)*j/5-1,1,0x984b39);
+     if(!p.hole&&p.age<39){line(u+11,rail,u+11,v,3,0x51223a);line(u+11,rail,u+11,v,1,0xffc470)}
+     box(u+9,rail-2,5,5,0x732e29);box(u+10,rail-2,3,3,0xffda84);
+    }
+   }
+   last=u+11;high=rail;
+   if(!p.board)continue;
+   p.board.visible=visible(u)&&p.age<39;
+   if(!p.board.visible){
+    if(visible(u)&&p.age>=39&&p.age<62){
+     const d=p.age-39;
+     for(let n=-2;n<=2;n++)box(u+9+n*(4+d*.52),v+.22*d*d-Math.abs(n)*d*.56,4,5+n,n%2?0x783544:0xe2995c);
+    }
+    continue;
+   }
+   p.board.y=v;p.board.setTint(p.weak?0xffab9f:dark?0xc2b4ff:0xffffff);
+   if(p.weak){
+    const h=Math.round(v);
+    box(u+7,h,4,1,0xffe5a5);
+    line(u+9,h,u+13,h+5,2,0x361931);
+    if(p.age>10)line(u+13,h+5,u+6,h+9,2,0x361931);
+    if(p.age>20)line(u+12,h+4,u+20,h+6,2,0x361931);
+    if(p.age>28)box(u+2,h,18,1,0xff5278);
+   }
   }
-  line(last,high,b,171,3,0x68353d);
+  line(last,high,b,171,festival?5:3,festival?0xb63242:0x68353d);
+  for(const {post,lamp} of posts)if(post.visible){
+   if(lamp){
+    lamp.alpha=(.69+.19*Math.sin(t/14+post.x)+.11*Math.sin(t/6))* (.6+shade.alpha*.4);
+    const u=post.x;
+    const reflection=clamp(u,a+110,b-122);
+    for(let n=0;n<8;n++)box(reflection+5*Math.cos(t/16+n),243+3*n,6+n,2,0xffcb60);
+   }else{
+    post.rotation=.025*Math.sin(t/19);
+    post.setScale((48+2*breeze)/post.frame.width,55/post.frame.height);
+   }
+  }
  }
 }
