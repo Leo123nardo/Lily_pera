@@ -107,7 +107,7 @@ function flap(e,row,dir){
 }
 
 let landing=null;
-const trailColors=['#ff9cbe','#8deeff','#ffdc52','#fff5df'];
+const trailColors=['#ff9cbe','#8deeff','#ffdc52','#fff5df','#f89efb'];
 function landingTrail(){
  if(!landing||reduced?.matches)return;
  const a=clock-landing.start;
@@ -484,8 +484,162 @@ function windShots(){
   return --b.life>0&&b.y<260;
  });
 }
+const gemSheet=new Image();
+function cavePopulate(){
+ // Species, supporting platform, offset, attack duration, recovery.
+ [[3,22,44,91],[4,148,48,78],[6,28,43,76],[8,133,42,90],[9,15,36,96],[10,29,34,93]].forEach(([tile,offset,duration,rest],species)=>{
+  const home=platforms[tile][0]+offset;
+  enemies.push({type:0,cave:true,species,tile,home,duration,rest,dir:-1,next:0});
+ });
+}
+function cavePatrol(e){
+ const k=e.species,f=(e.launch==null?clock:e.launch-32)-(e.pause||0)+e.tile*11,air=k===2||k===4;
+ const floor=platforms[e.tile][1],base=e.home+(air?22*Math.sin(f/34):k===1||k===3?27*Math.sin(f/44):0);
+ const high=floor-(air?81+9*Math.sin(f/12):k===5?14:10);
+ if(clock>=e.next&&e.launch==null&&Math.abs(x-base)<(air?150:126)&&clock>=safeUntil){
+  e.launch=clock+32;e.from=base;e.top=high;
+ }
+ const age=e.launch==null?-1000:clock-e.launch;
+ e.warning=age>=-32&&age<0;
+ e.attack=age>=0&&age<e.duration;
+ if(!e.attack)e.dir=x<base?-1:1;
+ if(age===0){
+  e.dir=x<e.from?-1:1;
+  e.dx=e.dir*Math.min(k===0?21: k===1?69:96,Math.abs(x-e.from)+8);
+  e.dy=Math.max(-28,Math.min(91,y-14-e.top));
+ }
+ const arc=e.attack?Math.sin(Math.PI*age/e.duration):0;
+ e.x=e.launch==null?base:e.from;e.y=e.launch==null?high:e.top;
+ if(e.attack){
+  if(k<=2)e.x+=arc*e.dx;
+  if(k===0)e.y-=arc*38;
+  if(k===2)e.y+=arc*e.dy;
+  if(k===5)e.y-=6*Math.sin(Math.PI*Math.min(1,age/9));
+ }
+ e.guard=(k===1||k===3||k===5)&&(e.warning||e.attack);
+ if((k===0&&age===13)||(k===3&&age===4)||(k===4&&(age===0||age===18))||(k===5&&age===9)){
+  const speed=[2.1,0,0,1.55,2.15,2.6][k];
+  const aim=Math.max(-1.6,Math.min(1.6,(y-13-e.y)*speed/Math.max(25,Math.abs(x-e.x))));
+  for(const delta of k===0?[-.48,.48]:[0]){
+   shots.push({k,x:e.x+9*e.dir,y:k===5?floor-5:e.y,vx:e.dir*speed,vy:k===5?0:aim+delta,age:0});
+  }
+ }
+ if(age>=e.duration){e.pause=(e.pause||0)+32+e.duration;e.launch=null;e.next=clock+e.rest}
+}
+function caveShots(){
+ for(let i=shots.length-1;i>=0;i--){
+  const b=shots[i];b.age++;b.x+=b.vx;b.y+=b.vy;
+  if(b.k===3)b.y+=.65*Math.cos(b.age/6);
+  if(b.age>92||b.y>275||b.y<0)shots.splice(i,1);
+ }
+}
+const gemBoxes=[
+ [44,31,257,260],[341,83,265,207],[640,45,265,245],[955,63,241,232],
+ [26,326,283,238],[333,400,267,164],[629,393,288,187],[945,353,292,224],
+ [15,636,291,212],[335,664,268,214],[626,635,303,259],[936,665,308,229],
+ [16,977,295,217],[326,1009,291,163],[629,1008,298,175],[940,1007,300,186]
+];
+function drawCaveGem(id,a,b,w,h){
+ if(gemSheet.naturalWidth)ctx.drawImage(gemSheet,...gemBoxes[id],a,b,w,h);
+ else rect(a,b,w,h,id<12?'#a73f91':'#615198');
+}
+function caveEnemy(e){
+ const k=e.species,age=clock-e.launch,f=reduced?.matches?0:clock+e.tile*7;
+ const beat=Math.sin(f/5),air=k===2||k===4;
+ ctx.scale(e.dir,1);
+ if(e.warning){
+  const z=air?-27:k===5?-30:-26;
+  rect(-3,z,7,10,ink);rect(-1,z+1,3,5,'#ffe862');rect(-1,z+7,3,2,'#ffe862');
+  for(let i=0;i<3;i++)rect(14+i*3,-1-Math.abs(i-1),2,2,'#ffd96c');
+ }
+ if(k===0){
+  const h=e.warning?15+beat:23+beat,w=e.warning?27:23;
+  drawCaveGem(e.warning?1:0,-w/2,10-h,w,h);
+  if(!e.warning)enemyBlink(e,w,h,10,'#ea589b',.69,.63,.86,.63);
+ }else if(k===1){
+  if(e.guard){
+   ctx.rotate(e.attack?f*.26:beat*.2);drawCaveGem(3,-11,-11,22,22);
+  }else if(gemSheet.naturalWidth){
+   enemyStride(gemSheet,gemBoxes[2],25,22,10,f/4,2,.14,1);
+   enemyBlink(e,25,22,10,'#ffdab7',.8,.63);
+  }else drawCaveGem(2,-12,-12,25,22);
+ }else if(air){
+  const fast=k===2,down=f%(fast?8:16)>=(fast?4:8);
+  if(e.attack&&fast&&f)ctx.rotate(.38*Math.cos(age*Math.PI/e.duration));
+  if(!fast&&e.attack){
+   const radius=6+age%18;
+   ctx.strokeStyle=fade>.5?'#f6bdff':'#cc7aff';ctx.lineWidth=1;
+   ctx.beginPath();ctx.arc(0,0,radius,-.78,.78);ctx.stroke();
+  }
+  const h=fast?(down?16:24):22;
+  drawCaveGem(k*2+Number(down),-15,fast?(down?-8:-16):(down?-10:-13),30,h);
+  if(f)for(let j=0;j<3;j++)rect(-13-(f+j*6)%18,4*Math.sin(f/6+j),2,1,fast?'#a3ffff':'#ffbcff');
+ }else if(k===3){
+  const id=e.guard?7:6,h=e.guard?22:17;
+  if(gemSheet.naturalWidth)enemyStride(gemSheet,gemBoxes[id],27,h,10,f/3,2,.13,.85);
+  else drawCaveGem(id,-14,10-h,27,h);
+  if(!e.guard)enemyBlink(e,27,h,10,'#857dda',.58,.51,.72,.51);
+ }else{
+  const slam=e.attack&&age>=9,h=slam?21:e.warning?31+beat:28+beat;
+  drawCaveGem(slam?11:10,-16,14-h,32,h);
+  if(f&&e.warning)rect(-1,-1,4,3,'#fff5ff');
+  if(slam&&f)for(let i=0;i<7;i++)rect((i%2?1:-1)*(9+(age-9)*.7),12-Math.sin((age-9)*.125)*(i+3),2,2,'#f2bfff');
+ }
+}
+function caveTile(a,b,w,i){
+ const p=platforms[i],kind=platformKind(i),mid=a+w/2,f=reduced?.matches?0:clock;
+ const id=i%4===0?12:kind==='crumble'?13:kind==='blink'?15:14;
+ const phase=(clock+i*31)%240;
+ ctx.save();
+ if(id===14){
+  const len=259-b;
+  rect(mid-5,b,10,len,'#239ed4');rect(mid-3,b,6,len,'#73ebff');
+  for(let j=0;j<9;j++)rect(mid-4+j%3*3,252-(f*2+j*17)%(len-5),2,5,'#eaffff');
+  for(let j=0;j<7;j++)rect(mid+Math.sin(j*7+f/15)*13,259-(f+j*5)%12,2,2,'#baffff');
+ }
+ if(p.off&&id===13){
+  const age=clock-p.restoreAt+110;
+  if(f&&age<27)for(let n=0;n<10;n++)rect(a+n*w/10,b+age*age*.13+n%3*4,3,4,n%2?'#ff79ca':'#fff9ff');
+ }
+ if(p.off)ctx.globalAlpha=.18;
+ else if(id===15&&phase>137)ctx.globalAlpha=f?.70+.26*Math.sin(f*.27):.75;
+ const count=Math.ceil(w/84),width=w/count;
+ for(let j=0;j<count;j++){
+  const left=a+width*j;
+  drawCaveGem(id,left,b-(id===12?6:1),width+.3,id===12?35:23);
+  if(f&&!p.off){
+   const shine=left+(f*.5+i*14)%Math.max(1,width-6);
+   rect(shine,b+2,6,1,fade>.5?'#cfffff':'#fff7d8');
+   rect(shine+3,b+1,1,3,'#fff');
+  }
+ }
+ if(id===15&&!p.off&&phase>137){
+  rect(a,b,w*(180-phase)/43,2,'#ffe192');
+ }
+ if(id===13&&!p.off&&p.crack){
+  for(let j=0;j<Math.ceil(p.crack/6);j++)rect(mid+Math.abs(j%6-3)*1.6,b+j*1.5,3,2,'#672650');
+  rect(a,b,w*(65-p.crack)/65,2,'#fff4ac');
+ }
+ ctx.restore();
+}
+function caveEffects(){
+ for(const b of shots){
+  ctx.save();ctx.translate(b.x,b.y);
+  if(b.k===0){
+   ctx.rotate(Math.atan2(b.vy,b.vx));sprite(['..pp..','pwwppp','..pp..'],{p:'#d52e80',w:'#fff6ff'},-6,-3,2);
+  }else if(b.k===5){
+   sprite(['..w..','.wpw.','pwppp','ppppp'],{p:'#8527c5',w:'#ffcaff'},-5,-4,2);
+  }else{
+   ctx.lineWidth=2;ctx.strokeStyle=b.k===3?'#67ffff':'#ff90fe';
+   ctx.beginPath();ctx.arc(0,0,b.k===3?5:7,0,Math.PI*2);ctx.stroke();
+   rect(-3,-4,3,2,'#fff');
+  }
+  ctx.restore();
+ }
+}
 function populate(){
  enemies=[];
+ if(stage===4)return cavePopulate();
  if(stage===3){
   for(const [wind,tile,dx] of [[8,1,52],[9,4,84],[10,5,35],[7,7,35],[12,8,136],[11,10,12]]){
    enemies.push({wind,tile,type:0,home:platforms[tile][0]+dx});
@@ -661,6 +815,7 @@ function riverPatrol(e){
  }
 }
 function patrol(){
+ if(stage===4)caveShots();
  if(stage===3)windShots();
  if(stage===2)hillAir();
  if(stage===1){
@@ -674,6 +829,12 @@ function patrol(){
  }
  for(const e of enemies){
   if(e.dead)continue;
+  if(e.cave){
+   e.hidden=!!platforms[e.tile].off&&e.species!==2&&e.species!==4;
+   if(e.hidden){e.launch=null;e.next=clock+20}
+   else cavePatrol(e);
+   continue
+  }
   if(e.wind){windPatrol(e);continue}
   if(e.hill){hillPatrol(e);continue}
   if(!stage){cherryPatrol(e);continue}
@@ -693,7 +854,11 @@ function patrol(){
  }
 }
 function contact(prev){
- if(stage<=3&&clock<safeUntil)return false;
+ if(stage<=4&&clock<safeUntil)return false;
+ if(stage===4){
+  const hit=shots.find(b=>Math.hypot(b.x-x,b.y-y+11)<(b.k===4?13:11));
+  if(hit){hurt(Math.sign(hit.vx));return true}
+ }
  if(stage===3&&shots.some(b=>Math.hypot(b.x-x,b.y-y+14)<11)){hurt(Math.sign(shots[0].vx));return true}
  if(stage===1){
   const hit=shots.findIndex(b=>Math.hypot(b.x-x,b.y-y+13)<12);
@@ -718,6 +883,8 @@ function contact(prev){
 }
 let clock,ride,hazards;
 function platformKind(i){
+ if(stage===4&&[1,3,6].includes(i))return 'crumble';
+ if(stage===4&&[7,9,10].includes(i))return 'blink';
  if(stage===2&&(i===7||i===2&&!platforms[i].closed))return 'spring';
  if(i%4===0)return '';
  if(stage===1&&i===6)return 'spring';
@@ -915,7 +1082,7 @@ function setup(){
  clock=0;platforms=levels[stage].map(p=>p.slice());
  checkpoint=0;populate();
  items=platforms.filter((_,i)=>i%4).map((p,j)=>{
-  p.item={id:stage*9+j,x:p[0]+p[2]/2,y:p[1]-29};
+  p.item={id:stage*9+j,x:p[0]+p[2]/2,y:p[1]-29-(stage===4&&(j===2||j===7)?17:0)};
   return p.item;
  });
  score=0;lives=3;spawn();moveScenery();
@@ -1017,7 +1184,7 @@ function tick(){
  for(const p of platforms){
   const [a,b,w]=p;
   if(p.off)continue;
-  if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){if(stage<4&&!previousRide&&v>1)landing={x,y:b,start:clock};
+  if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){if(stage<=4&&!previousRide&&v>1)landing={x,y:b,start:clock};
    ride=p;y=b;v=0;ground=true;if(platformKind(platforms.indexOf(p))==='spring'){if(stage===1){splash(x,b);p.bounce=clock}if(stage===2)p.bounce=clock;v=stage===2?-8.15:stage===1?-8.3:-9.2;ground=false;ride=null;grace=0;sound.fx('jump')}break}
  }
  if(stage===1&&ride&&ride!==previousRide&&prev<y)splash(x,y);
@@ -1263,6 +1430,7 @@ function log(a,b,w,dx,dy){
 }
 const flora={p:'#ff78a2',w:'#fff3d7',r:'#d13274',y:'#ffd242',l:'#bbdc43',g:'#4a903c',d:'#245442'};
 function terrain([a,b,w,dx,dy],i){
+ if(stage===4)return caveTile(a,b,w,i);
  if(stage===3&&windSheet.naturalWidth)return windTile(a,b,w,i);
  if(stage===2&&hillSheet.naturalWidth)return hillTile(a,b,w,i);
  if(stage===1&&riverSheet.naturalWidth)return riverTile(a,b,w,i);
@@ -1386,6 +1554,7 @@ const spider=[
 const glitter=['..w..','.wyw.','wylyw','.wyw.','..w..'];
 const leaf=['...ll','..lgg','.lggs','lggs.','ss...'];
 function enemyArt(e){
+ if(e.cave)return caveEnemy(e);
  if(e.wind)return windEnemy(e);
  if(e.hill)return hillEnemy(e);
  if(e.river&&riverSheet.naturalWidth)return riverCreature(e);
@@ -1479,6 +1648,7 @@ function burst(e,age){
 }
 function drawEnemy(e){
  if(e.x<camera-44||e.x>camera+524)return;
+ if(e.cave&&e.hidden&&!e.dead)return;
  if(e.dead&&clock-e.dead>=36)return;
  if(e.type===3)rect(e.x,0,1,Math.max(0,Math.round(e.y-5)),'#fffadd');
  ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
@@ -2212,7 +2382,8 @@ function draw(){
  marker(4);marker(8);
  enemies.forEach(drawEnemy);
  if(stage===1)riverEffects();
- if(stage<4)landingTrail();
+ if(stage<=4)landingTrail();
+ if(stage===4)caveEffects();
  if(stage===2)hillEffects();
  if(stage===3)for(const b of shots)windSprite(6,b.x-5,b.y-6,10,12);
  for(const [a,b] of hazards)obstacle(a,b);
@@ -2370,7 +2541,7 @@ const sceneAssets=[
  [[riverArt,'rio.png?v=29'],[riverMoon,'rio-luna.png'],[riverSheet,'rio-sprites.png']],
  [[hills,'colinas.png'],[hillsMoon,'colinas-luna.png'],[hillSheet,'colinas-sprites.png']],
  [[windArt,'viento.png'],[windArtMoon,'viento-luna.png'],[windSheet,'viento-sprites.png']],
- [[caveArt,'gruta.png'],[caveArtMoon,'gruta-luna.png']],
+ [[caveArt,'gruta.png'],[caveArtMoon,'gruta-luna.png'],[gemSheet,'gruta-sprites.png']],
  [[gardenArt,'jardin.png'],[gardenArtMoon,'jardin-luna.png']],
  [[fallsArt,'cascadas.png'],[fallsArtMoon,'cascadas-luna.png']],
  [[forestArt,'luciernagas.png'],[forestArtMoon,'luciernagas-luna.png']],
