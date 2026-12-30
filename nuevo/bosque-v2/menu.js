@@ -134,6 +134,22 @@ function bookPage(){
  if(power!==1)html+='<div class="picture">'+icon(handbook[power][2])+'</div><div class="explain"><b>'+title+'</b><i>─ ♥ ─</i>'+effect+'</div>';
  return html+'<span class="spoken" aria-live="polite">'+title+'. '+effect+'</span>';
 }
+function cover(start){
+ const paths={
+  go:'<path d="M5 2L22 12L5 22Z"/>',
+  levels:'<circle cx="4" cy="10" r="2.6"/><ellipse cx="9" cy="5" rx="2.5" ry="3.5"/><ellipse cx="15" cy="5" rx="2.5" ry="3.5"/><circle cx="20" cy="10" r="2.6"/><path d="M5 18Q12 4 19 18C22 26 14 21 12 21S2 26 5 18"/>',
+  collection:'<path d="M12 22C10 20 1 14 1 8C1 1 9 0 12 5C15 0 23 1 23 8C23 14 14 20 12 22Z"/>',
+  book:'<path d="M10 1H21L14 10H21L6 24L10 14H3Z"/>'
+ };
+ const key=(id,text)=>'<button id="'+id+'"><svg aria-hidden="true" viewBox="0 0 24 24">'+paths[id]+'</svg>'+text+'</button>';
+ return `<div class="cabin">
+ <h1 aria-label="Bosque de corazones"><svg viewBox="0 0 1000 165" aria-hidden="true">
+ <defs><path id="upper" d="M250 96Q500 51 750 96"/><path id="lower" d="M250 158Q500 117 750 158"/></defs>
+ <text><textPath href="#upper" startOffset="50%">Bosque de</textPath></text>
+ <text><textPath href="#lower" startOffset="50%">corazones</textPath></text>
+ </svg></h1>
+ ${key('go',start)}<div class="links">${key('levels','Niveles')}${key('collection','Colección')}${key('book','Poderes')}</div></div>`;
+}
 function showMenu(page){
  screenId=page;
  const box=$('panel'),start=mode==='pause'?'Continuar':'Jugar';
@@ -146,8 +162,7 @@ function showMenu(page){
  $('effects').hidden=page!=='collection';
  let html='';
  if(page==='home'){
-  html=hit('go',start,87,270,260,56,'',mode==='pause'?'<span class="label">▶ Continuar</span>':'')+
-   hit('levels','Niveles',6,334,135,46)+hit('collection','Colección',147,334,141,46)+hit('book','Poderes',293,334,131,46);
+  html=cover(start);
  }else if(page==='levels')html=levelPage(start);
  else if(page==='book')html=bookPage();
  else if(page==='collection')html=collectionPage();
@@ -159,7 +174,7 @@ function showMenu(page){
   html='<article><h2>'+(paused?'Pausa':win?'¡Juntos otra vez!':'Otro intento')+'</h2><p>♥ '+score+' / 9'+(paused?' · Punto de control '+(checkpoint+1):'')+'</p>'+
   choice('go',paused?'Seguir':'Volver a jugar','primary')+(paused?choice('reset','Reiniciar'):'')+choice('home','Menú principal')+'</article>';
  }
- box.innerHTML=art?'<div class="board" style="'+painting(origin[page],15,426,390)+'">'+html+'</div>':html;
+ box.innerHTML=art&&page!=='home'?'<div class="board" style="'+painting(origin[page],15,426,390)+'">'+html+'</div>':html;
 }
 function panel(){showMenu(mode==='start'?'home':mode==='pause'?'pause':'result')}
 function menuBack(){

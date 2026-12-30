@@ -60,3 +60,17 @@ body.shelter.moon{background:radial-gradient(ellipse at center,#493248,#140e23)}
 .board .pageWing img{width:92%}
 
 .board #slot2:not([aria-pressed=true]),.board #power1:not([aria-pressed=true]){background:#642234}
+
+/* Independent vector lettering and controls over the full resolution portrait. */
+.cabin{position:absolute;inset:0;background:#612f19 url(portada-hd.png) center/100% 100% no-repeat}
+.cabin h1{margin:0;line-height:0}
+.cabin h1 svg{display:block;width:100%;overflow:visible}
+.cabin text{font:bold 75px Georgia,serif;fill:#fff4cd;stroke:#4e1021;stroke-width:15px;stroke-linejoin:round;paint-order:stroke fill;text-anchor:middle;filter:drop-shadow(0 4px 0 #2a0a18)}
+.cabin .links{position:absolute;inset:86% 2% 3.8%;display:grid;gap:1.7cqw;grid-template-columns:1fr 1.13fr 1fr}
+#panel .cabin button{display:flex;align-items:center;justify-content:center;gap:1cqw;white-space:nowrap;border:.65cqw solid transparent;border-radius:3.7cqw;padding:0;font:bold 4.15cqw/1 Georgia,serif;color:#fff4d9;letter-spacing:-.08cqw;text-shadow:0 .34cqw .1cqw #47101f;background:linear-gradient(#aa3e3f,#75202b) padding-box,linear-gradient(#fff6ab,#eba243 60%,#ffda7a) border-box;box-shadow:inset 0 0 0 .38cqw #742224,inset 0 .72cqw #ff9980,0 0 0 .42cqw #411526,0 .78cqw 0 .31cqw #4e1f16}
+#panel .cabin #go{position:absolute;inset:71% 21% 17%;font-size:6.35cqw;border-radius:7cqw;background:linear-gradient(#e75273,#ac1742 60%,#8b1630) padding-box,linear-gradient(#fffcb6,#ffb945,#ffea91) border-box}
+.cabin button svg{width:1.03em;height:1.03em;fill:currentColor;filter:drop-shadow(0 .36cqw .13cqw #500f20)}
+.cabin :is(#go,#book) svg{fill:#ffe34a}
+#panel .cabin button:hover{filter:brightness(1.1)}
+#panel .cabin button:focus-visible{outline:.5cqw solid white;outline-offset:.45cqw}
+#panel .cabin button:active{transform:translateY(.4cqw)}
