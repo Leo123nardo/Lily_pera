@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><title>Pradera de cerezos · Bosque de corazones 2.0</title>
+<meta name="robots" content="noindex,nofollow"><title>Refugio del bosque · Bosque de corazones 2.0</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 body{margin:0;background:radial-gradient(ellipse at top,#59324e,#211831 74%);color:#fff3dc;display:grid;place-items:center;height:100vh;height:100dvh;font:15px system-ui}
@@ -29,13 +29,13 @@ footer{margin-top:17px;color:#f0cbdd;font-size:14px}
 #hud #powers span{display:flex;align-items:center;padding:2px 5px;font-size:12px;white-space:nowrap;gap:3px}
 #hud #powers span[hidden]{display:none}
 #powers img{width:clamp(18px,3vw,28px);image-rendering:pixelated}
-</style><link rel="stylesheet" href="menu.css?v=11">
+</style><link rel="stylesheet" href="menu.css?v=12">
 <main>
-<header><strong>Bosque de corazones <em>2.0 · DEMO</em></strong><nav><button id="moon" aria-label="Cambiar iluminación">☾ Noche</button><button id="sound" aria-label="Efectos de sonido">♪ Sí</button><button id="pause" hidden aria-label="Pausa">Ⅱ</button></nav></header>
+<header><button id="return" hidden>‹ Volver</button><strong>Bosque de corazones <em>2.0 · DEMO</em></strong><nav><button id="effects" hidden>Estelas</button><button id="moon" aria-label="Cambiar iluminación">☾ Noche</button><button id="sound" aria-label="Efectos de sonido">♪ Sí</button><button id="pause" hidden aria-label="Pausa">Ⅱ</button></nav></header>
 <div id="stage"><div id="hud"><div style="display:flex;position:relative"><span id="life">♥♥♥♡♡</span><div id="powers"></div></div><span id="count">♡ 0 / 9</span><div id="bar"><i id="fill"></i></div><span id="boost">⚡</span></div>
-<div id="guardian" hidden></div><div id="panel"><article><em>01 · LILY & LEO</em><h1>Pradera de cerezos</h1><p id="msg">Preparando el bosque…</p></article></div>
+<div id="guardian" hidden></div><div id="panel" role="region" aria-label="Refugio del bosque"><article><em>01 · LILY & LEO</em><h1>Pradera de cerezos</h1><p id="msg">Preparando el bosque…</p></article></div>
 <div id="touch"><nav><button data-key="left" aria-label="Izquierda">◀</button><button data-key="right" aria-label="Derecha">▶</button></nav><nav><button data-key="dash" aria-label="Impulso">⚡</button><button data-key="jump" aria-label="Saltar">↑</button></nav></div>
 </div>
 <footer><b>01　Pradera de cerezos</b><span>← → / A D　Caminar　 ·　Espacio　Saltar　 ·　Shift　Impulso　 ·　Esc　Pausa</span></footer>
 </main>
-<script src="phaser.min.js"></script><script src="pradera.js?v=9"></script><script src="enemigos.js?v=10"></script><script src="poderes.js?v=9"></script><script src="menu.js?v=11"></script><script src="demo.js?v=cerezo11"></script></html>
+<script src="phaser.min.js"></script><script src="pradera.js?v=9"></script><script src="enemigos.js?v=10"></script><script src="poderes.js?v=9"></script><script src="menu.js?v=12"></script><script src="demo.js?v=cerezo12"></script></html>

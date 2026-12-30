@@ -28,7 +28,7 @@ function play(){
  if(window.AudioContext){ac??=new AudioContext();ac.resume()}
  document.activeElement?.blur()
  if(mode!=='pause')reset();
- mode='play';screenId='game';$('panel').hidden=true;$('touch').hidden=false;$('pause').hidden=false;$('pause').textContent='Ⅱ';acc=0;
+ document.body.classList.remove('shelter');$('return').hidden=$('effects').hidden=true;mode='play';screenId='game';$('panel').hidden=true;$('touch').hidden=false;$('pause').hidden=false;$('pause').textContent='Ⅱ';acc=0;
 }
 function pause(){
  if(mode==='pause')return play();
@@ -45,6 +45,9 @@ const keys={KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',Space:'
 window.addEventListener('keydown',e=>{
  if(e.code==='Space'&&e.target.tagName==='BUTTON'&&mode!=='play')return;
  if(e.code==='Escape'&&!e.repeat){menuBack();return}
+ if(screenId==='levels'&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)moveCard(e.code==='ArrowLeft'?-1:1);return;
+ }
  if(!keys[e.code])return;
  e.preventDefault();if(e.repeat)return;
  if(e.code==='Space'&&!$('panel').hidden)$('go')?.click();else press(e.code,keys[e.code]);
@@ -59,11 +62,16 @@ function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
  for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos','jardin'].includes(k)?'':'../')+file+'.png');
+ for(const [k,file] of Object.entries({dress:'reposo',stride:'carrera',ouch:'golpe',cuddle:'rescate'}))this.load.image(k,'../bosque-'+file+'.webp');
+ this.load.image('art','refugio.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
  if(this.failed){$('msg').textContent='Faltan imágenes. Recarga la página.';return}
  scene=this;
+ const poses={dress:[[49,650,492,575],[702,650,419,575]],stride:[[29,684,571,492],[656,684,540,501]],cuddle:[[49,650,492,575],[702,650,419,575]],ouch:[[972,81,615,762]]};
+ for(const [k,frames] of Object.entries(poses))frames.forEach((rect,i)=>this.textures.get(k).add(i,0,...rect));
+
  for(const [k,[,frames]] of Object.entries(sheets))frames.forEach((box,i)=>this.textures.get(k).add(i,0,...box));
  sky=this.add.image(0,-28,'day').setOrigin(0).setDisplaySize(1060,596);
  shade=this.add.image(0,-28,'night').setOrigin(0).setDisplaySize(1060,596).setAlpha(0);
@@ -80,7 +88,7 @@ function create(){
  createFoes();
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
- player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();createMagic();
+ player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();makeRibbon();createMagic();
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
  if(!reduced)for(let j=0;j<24;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
@@ -270,6 +278,7 @@ function drawCerezo(f){
  const lh=leoSheet==='greet'?[35,36,34,36,35,35,36,36,34,29,32,33,34,33,36,35][partner]:
   [35,35,33,35,35,35,35,35,28,35,33,30,35,35,34,33][partner];
  leo.setDisplaySize(lh*leo.frame.width/leo.frame.height,lh-breath);
+ costume(texture,lily,close,hurt,h);
 }
 // Screen-space effects behind all walkable surfaces. No per-frame texture creation.
 let breeze;
@@ -359,8 +368,7 @@ function drawSky(t){
 }
 function update(now,dt){
  if(!player)return;
- if(screenId==='home')return animateCover(now);
- if(screenId==='levels'||screenId==='collection')return;
+ if(['home','levels','collection','book','trails'].includes(screenId))return;
  if(mode==='pause'&&night===Boolean(Math.round(shade.alpha))&&Math.abs(shade.alpha-Number(night))<.01)return;
  const playing=mode==='play'||mode==='hurt'||mode==='hug';
  if(playing){
