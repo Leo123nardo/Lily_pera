@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const course=[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]];
+
 const sheets={
  transition:['transition',[[36,54,256,231],[345,64,258,221],[653,71,259,214],[964,80,265,206],[32,380,261,201],[348,380,258,204],[659,381,256,202],[968,382,258,202],[29,671,246,217],[341,678,247,207],[649,673,239,215],[958,728,271,160],[26,1060,268,156],[340,1014,250,199],[644,995,248,219],[961,981,234,232]]],
  greet:['greet',[[63,31,237,264],[365,24,237,271],[660,36,243,259],[979,20,225,275],[64,335,236,265],[353,335,256,266],[646,325,263,276],[955,327,261,274],[60,653,240,259],[339,686,271,226],[639,667,263,245],[940,656,276,256],[22,961,284,269],[345,976,265,256],[634,957,270,275],[932,965,291,267]]],
@@ -36,7 +36,7 @@ function play(){
 function pause(){
  if(mode==='pause')return play();
  if(mode!=='play')return;
- mode='pause';$('pause').textContent='▶';panel('Pausa',score+' de 9 corazones · Punto de control '+(checkpoint/4+1),'Continuar');
+ mode='pause';$('pause').textContent='▶';panel('Pausa',score+' de 9 corazones · Punto de control '+(checkpoint+1),'Continuar');
 }
 $('go').onclick=play;$('reset').onclick=()=>{mode='start';play()};$('pause').onclick=pause;
 $('moon').onclick=()=>{night=!night;$('moon').textContent=night?'☀ Día':'☾ Noche'};
@@ -65,6 +65,7 @@ function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
  for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet'].includes(k)?'':'../')+file+'.png');
+ this.load.image('sakura','sakura.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
@@ -80,26 +81,21 @@ function create(){
  ['..####...####..','.######.######.','###############','###############','###############','.#############.','..###########..','...#########...','....#######....','.....#####.....','......###......','.......#.......'].forEach((row,j)=>[...row].forEach((v,i)=>{
  if(v==='#'){pen.fillStyle=j<2||i===row.indexOf('#')||i===row.lastIndexOf('#')?'#802047':j<5?'#ff89af':'#f02f68';pen.fillRect(i,j,1,1)}
  }));pen.fillStyle='white';pen.fillRect(3,2,3,2);heart.refresh();
- course.forEach(([a,b,w],i)=>{
- const n=Math.ceil(w/88),id=[0,1,2,0,0,2,1,0,0,1,2,1,0][i],h=w/n*.59;
- for(let j=0;j<n;j++)img(a+j*w/n,b-h*[.26,.35,.21][id],'meadow',id).setOrigin(0).setDisplaySize(w/n+1,h);
- if(i%4)hearts.push({a:a+w/2,b:b-29,s:img(a+w/2,b-29,'heart'),light:img(a+w/2,b-29,'halo').setDisplaySize(34,34)});
- else if(i&&i<12){world.add(this.add.rectangle(a+21,b-16,2,32,0x674059));img(a+21,b-32,'heart').setScale(.72)}
- });
- for(const [type,i,offset,phase] of [[0,2,27,31],[2,3,35,8],[1,4,146,88],[2,7,29,63],[1,8,142,27],[0,10,26,52],[2,11,24,120]]){
- const [a,b]=course[i];enemies.push({type,home:a+offset,b,phase,s:img(a,b,'meadow',3),warn:this.add.text(0,0,'!',{font:'bold 13px Arial',color:'#ffec68',stroke:'#42223d',strokeThickness:3}).setOrigin(.5)});world.add(enemies.at(-1).warn)
+ createPradera();
+ for(const [type,a,phase] of foes){
+ const b=levelAt(a);enemies.push({type,home:a,b,phase,s:img(a,b,'meadow',3),warn:this.add.text(0,0,'!',{font:'bold 13px Arial',color:'#ffec68',stroke:'#42223d',strokeThickness:3}).setOrigin(.5)});world.add(enemies.at(-1).warn)
  }
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
- player=img(0,0,'rest',0).setOrigin(.5,1);leo=img(1519,205,'partner',0).setOrigin(.5,1);createExtras();
+ player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
  if(!reduced)for(let j=0;j<55;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
- reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Salta sobre los enemigos y usa ⚡ para cruzar los huecos.','Empezar');
+ reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Corre cuesta abajo, salta desde las ramas y evita las tablas agrietadas.','Empezar');
 }
 function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s}
 function spawn(){
- runTicks=settle=restTicks=stridePhase=0;x=course[checkpoint][0]+38;y=course[checkpoint][1];vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,1080)
+ runTicks=settle=restTicks=stridePhase=0;resetSurfaces();x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
@@ -126,6 +122,7 @@ function patrol(e){
  const dive=hit?Math.sin(Math.PI*(p-108)/72):0;
  a+=16*Math.sin(f/28)+e.dir*dive*47;h=b-66+10*Math.sin(f/16)+dive*51;
  }
+ if(k!==2)h+=levelAt(a)-b;
  s.setPosition(a,h).setFlipX(k===2?(hit?e.dir<0:x<a):x>a);
  if(k===2)s.setTexture('wings',[0,1,2,3,2,1][Math.floor(f/3)%6]).setDisplaySize(28,28);
  else s.setTexture('meadow',3+k+(guard||warn&&!k?3:0)).setDisplaySize(24,guard?22:warn?16:20);
@@ -137,35 +134,50 @@ function tick(){
  for(const s of pool)if(s.visible){s.x+=s.dx;s.y+=s.dy;s.dy+=.14;s.alpha=--s.ttl/24;if(!s.ttl)s.visible=false}
  if(mode==='hurt'){if(!--finish){if(!life){mode='lost';panel('Otro intento','Conseguiste '+score+' de 9 corazones.','Volver a jugar')}else{spawn();mode='play'}}return}
  if(mode==='hug'){if(!--finish){mode='win';panel('¡Juntos otra vez!',score+' de 9 corazones · Pradera completada','Jugar de nuevo')}return}
- for(const e of enemies)if(!e.dead)patrol(e);
+ springs();
+ for(const e of enemies)if(!e.dead){
+  e.s.visible=Math.abs(e.home-x)<540;
+  if(e.s.visible)patrol(e);else e.warn.visible=false;
+ }
  const dir=+down('right')-+down('left');
  if(inv)inv--;if(cool)cool--;if(land)land--;
  if(ground)grace=6;else if(grace)grace--;
  if(dir&&!dash)face=dir;
- if(queue&&grace&&!dash){vy=-8;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
+ if(queue&&grace&&!dash){vy=foot?.art?-9.45:-8;
+ if(foot?.art){foot.v=-2;burst(x,y,0xff8cbd,8)}
+ foot=null;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
  if(queue)queue--;
  const prev=y;
  if(dash){vx=face*5.7;vy=0;dash--;burst(x,y-8,0xffbed6,1)}
  else{
- vx+=(dir*2.65-vx)*(ground ? .43 :.24);
+ const cruise=dir*2.65;
+ if(ground){
+  const downhill=grade*dir;
+  if(!dir&&Math.abs(vx)>2.5)burst(x,y-1,0xc58466,3);
+  vx+=(cruise-vx)*(dir&&dir*vx>2.6 ? .025:.43);
+  if(downhill>0)vx+=grade*.19;
+  vx=clamp(vx,-4.4,4.4);
+ }else{
+  vx+=(cruise+wind-vx)*(dir*vx>2.65 ? .014:.24);
+ }
  vy=Math.min(10,vy+(vy<0&&!down('jump') ? .76 :.39));
  }
- x=clamp(x+vx,9,1551);y+=vy;
- let on=false;
- for(const [a,b,w] of course)if(prev<=b&&y>=b&&x>a-5&&x<a+w+5&&vy>=0){
- if(!ground&&vy>2){land=6;burst(x,b,0xffbad8,4)}
- y=b;vy=0;on=true;break
- }
+ x=clamp(x+vx,9,endX-9);y+=vy;
+ const on=landOnSurface(prev,ground);
+ if(on&&!reduced&&Math.abs(vx)>3.1&&clock%4===0)burst(x-9*face,y-2,0xff96bf,2);
  ground=on;
  restTicks=ground&&Math.abs(vx)<=.4?restTicks+1:0;
  if(!ground||dash||land){runTicks=dir?15:0;settle=0}
  else if(dir){runTicks++;settle=0}
  else{settle=runTicks?16:Math.max(0,settle-1);runTicks=0}
  if(ground)stridePhase+=Math.abs(vx);
- if(on)for(const i of [4,8])if(checkpoint<i&&x>=course[i][0]&&y===course[i][1]){
- checkpoint=i;burst(course[i][0]+21,y-32,0xffec91,16);beep(690)
+ if(on&&checkpoint+1<stops.length&&x>=stops[checkpoint+1]){
+  checkpoint++;burst(stops[checkpoint]+9,y-32,0xffec91,16);beep(690)
  }
- cam+=(clamp(x-158+vx*9,0,1080)-cam)*.09;
+ // Follow high canopy jumps without shifting the HUD or the distant skyline.
+ const desiredRise=clamp(86-y,0,112);
+ rise=Math.max(50-y,rise+(desiredRise-rise)*(desiredRise>rise ? .24:.11));
+ cam+=(clamp(x-210+vx*17,0,cameraEnd)-cam)*.09;
  for(const h of hearts)if(h.s.visible&&Math.hypot(x-h.a,y-15-h.b)<20){
  h.s.visible=h.light.visible=false;score++;hud();burst(h.a,h.b,0xffdd64,13);beep(680+score*36)
  }
@@ -175,12 +187,12 @@ function tick(){
  e.dead=true;e.warn.visible=e.s.visible=false;vy=-6.5;ground=false;grace=0;burst(e.s.x,e.s.y,0xffb4ad,14);beep(280)
  }else return damage()
  }
- if(on&&x>=1494){mode='hug';finish=132;x=1493;face=1;vx=0;burst(1506,168,0xff7399,25);beep(810,.35)}
+ if(on&&x>=goal){rise=0;mode='hug';finish=132;x=goal-1;face=1;vx=0;burst((goal+12),168,0xff7399,25);beep(810,.35)}
 }
 function damage(){life--;hud();mode='hurt';finish=42;inputs.clear();beep(98,.3);burst(x,y-14,0xff5786,16)}
 let runTicks=0, settle=0, restTicks=0, stridePhase=0, butterfly, kiss;
 function createExtras(){
- kiss=img(1506,160,'heart').setVisible(false);
+ kiss=img((goal+12),160,'heart').setVisible(false);
  const wings=scene.textures.createCanvas('petalWings',11,8);
  ['pp.......pp','prp.....prp','pwrp...prwp','.prrp.prrp.','..pppkppp..','.prrpkprrp.','.prp.k.prp.','..p.....p..'].forEach((row,j)=>[...row].forEach((v,i)=>{
   if(v==='.')return;
@@ -217,7 +229,7 @@ function drawCerezo(f){
  const idle=reduced?0:restTicks%912,breath=reduced?0:Math.sin(f/18)*.55;
  const pace=Math.floor(stridePhase/3)%8;
  let texture='rest',lily=frameAt(repose,idle),partner=frameAt(leoRest,reduced?0:f%512);
- let leoSheet='partner',lift=0,hop=0,px=x-3*face,lx=1519;
+ let leoSheet='partner',lift=0,hop=0,px=x-3*face,lx=(goal+25);
  kiss.visible=butterfly.visible=false;
  if(close){
   const age=reduced?132:132-finish;
@@ -225,12 +237,12 @@ function drawCerezo(f){
   lily=frameAt([[0,0],[9,4],[17,5],[26,6],[35,7],[43,0],[57,1],[90,3]],age);
   lift=hop=9*arc(age-16,21);
   const approach=.5-.5*Math.cos(Math.PI*clamp((age-43)/46,0,1));
-  px=1487+4.5*approach;lx=1526-4.5*approach;
-  kiss.setVisible(age>=78).setAlpha(clamp((age-78)/12,0,1)).setPosition(1506,159-2*breath).setScale(1.2+.15*breath);
+  px=goal-7+4.5*approach;lx=goal+32-4.5*approach;
+  kiss.setVisible(age>=78).setAlpha(clamp((age-78)/12,0,1)).setPosition((goal+12),159-2*breath).setScale(1.2+.15*breath);
  }else{
-  if(!reduced&&x<=1360&&f%512>=284){
+  if(!reduced&&x<=(goal-134)&&f%512>=284){
    leoSheet='greet';partner=frameAt(greeting,f%512-284);
-  }else if(x>1360&&!reduced&&f%121<44){
+  }else if(x>(goal-134)&&!reduced&&f%121<44){
    partner=frameAt(leap,f%121);hop=6*arc(f%121-6,18);
   }
   if(!reduced&&hurt){
@@ -260,7 +272,9 @@ function drawCerezo(f){
   [28,28,27,27,27,28,28,28,32,27,24,28,26,29,26,31][lily];
  player.setTexture(texture,lily).setFlipX(face<0);
  player.setDisplaySize(h*player.frame.width/player.frame.height,h+(texture==='rest'?breath:0));
- player.setPosition(px,y-lift);player.rotation=0;
+ player.setPosition(px,y-lift);player.rotation=ground&&!hurt&&!close?Math.atan(grade)*.83:0;
+ if(!reduced&&ground&&Math.abs(vx)>3.1)player.rotation+=.025*Math.sin(f*.85);
+
  player.alpha=inv>0&&inv<60&&life<3&&clock%8<4 ? .58 :1;
  leo.setTexture(leoSheet,partner).setPosition(lx,205-hop);
  const lh=leoSheet==='greet'?[35,36,34,36,35,35,36,36,34,29,32,33,34,33,36,35][partner]:
@@ -274,11 +288,11 @@ function update(now,dt){
  if(playing){
  acc+=Math.min(100,dt);
  while(acc>=1000/60){acc-=1000/60;tick();if(mode==='win'||mode==='lost')break}
- }else if(mode==='start')for(const e of enemies)patrol(e);
+ }else if(mode==='start')for(const e of enemies)if(e.home<540)patrol(e);
  const f=mode==='start'?now*.06:clock;
- drawCerezo(f);
+ drawPradera(f);drawCerezo(f);
  shadow.setPosition(x,y).setVisible(ground);glow.setPosition(x,y-14).setAlpha(shade.alpha*.55);
- world.x=-Math.round(cam*2);sky.x=shade.x=-cam*.09;
+ world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);
  for(const h of hearts){h.s.y=h.light.y=h.b+(reduced?0:3*Math.sin(f/16+h.a));h.light.alpha=.42+.16*Math.cos(f/13+h.a)}
  motes.forEach((m,i)=>{
@@ -288,6 +302,6 @@ function update(now,dt){
  m.rotation=i+f/33;m.alpha=.55+.25*Math.sin(i+f/22);
  m.fillColor=night?0xffef88:0xffacd7;
  });
- $('fill').style.width=Math.min(100,x/15)+'%';$('boost').style.opacity=cool ? .4 :1;
+ $('fill').style.width=Math.min(100,100*x/goal)+'%';$('boost').style.opacity=cool ? .4 :1;
 }
 new Phaser.Game({type:Phaser.AUTO,parent:'stage',width:960,height:540,backgroundColor:'#291833',pixelArt:true,roundPixels:true,audio:{noAudio:true},input:{touch:false,keyboard:false},scene:{preload,create,update}});
