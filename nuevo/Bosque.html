@@ -16,7 +16,7 @@ button:active,.held{background:#b44970}
 section{position:relative;isolation:isolate}
 canvas{display:block;width:100%;image-rendering:pixelated;box-shadow:0 0 0 3px #f8aaba,0 16px 45px #190c2644}
 #panel{position:absolute;inset:0;background:#32183266;display:grid;place-content:center;justify-items:center;gap:8px;text-shadow:0 2px 4px #36142e}
-#info{font-size:clamp(12px,2vw,16px)}
+#info{font-size:clamp(12px,2vw,16px);white-space:pre-line}
 #panel[hidden]{display:none}
 strong{font:bold clamp(21px,4vw,40px) Georgia}
 #go{padding:6px 24px;background:#ffccbb;color:#55233f;border-color:#fff2ca;font-size:17px}
@@ -52,7 +52,7 @@ main:has(.lost) footer button{visibility:hidden}
 section{container-type:inline-size}
 #portrait{display:none}
 #panel.ready,#book{
- background:#ffe7c1 url(diario.png) center/100% 100% no-repeat;
+ background:#ffe7c1 url(diario.webp) center/100% 100% no-repeat;
  color:#772441;text-shadow:none;
 }
 #panel.ready{
@@ -66,7 +66,7 @@ section{container-type:inline-size}
  background:#fff9e9;transform:rotate(-9deg);box-shadow:0 4px 8px #74381955;
  font:italic bold 2.6cqw Georgia;
 }
-#portrait canvas{background:url(bosque.png) center/cover;box-shadow:none;width:100%;display:block;margin-bottom:4%}
+#portrait canvas{background:url(bosque.webp) center/cover;box-shadow:none;width:100%;display:block;margin-bottom:4%}
 #portrait:before{
  content:"";position:absolute;left:28%;top:-3%;width:44%;height:10%;transform:rotate(5deg);
  background:repeating-linear-gradient(90deg,#f15b8166 0 5px,transparent 5px 10px),
@@ -144,9 +144,9 @@ section{container-type:inline-size}
  .skin span:last-child{font-size:3vw}
 }
 
-#portrait canvas.night{background-image:url(bosque-noche.png)}
+#portrait canvas.night{background-image:url(bosque-noche.webp)}
 .skin img{width:6.7cqw;height:5.7cqw;object-fit:contain}
-#moonBook{margin:auto;width:min(100vw,1060px,177svh);max-width:100%;aspect-ratio:16/9;border:0;padding:0;background:#ffe7c1 url(diario.png) center/100% 100%;color:#772441;text-align:center;container-type:inline-size}
+#moonBook{margin:auto;width:min(100vw,1060px,177svh);max-width:100%;aspect-ratio:16/9;border:0;padding:0;background:#ffe7c1 url(diario.webp) center/100% 100%;color:#772441;text-align:center;container-type:inline-size}
 #moonBook[open]{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center}
 #moonBook::backdrop{background:#241129ed}
 #moonBook img{width:33cqw;height:39cqw;object-fit:contain;margin-left:5cqw}
@@ -176,6 +176,10 @@ section{container-type:inline-size}
  #gameAudio button+button:before{content:"♪"}
  #gameAudio button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 }
+@media(orientation:landscape) and (min-height:561px){
+body{padding-top:46px}
+main{width:min(100%,1060px,calc((100svh - 182px)*1.7778))}
+}
 </style>
 <main>
 <header><h1><b>♥</b> Bosque de corazones</h1><span>Lily &amp; Leo</span><div><button id="reset" aria-label="Reiniciar nivel">↻</button> <button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
@@ -186,12 +190,12 @@ section{container-type:inline-size}
 <div id="links"><button id="map">Niveles</button><button id="collection">Coleccionables</button></div></div>
 <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle"></h2><div id="summary"></div><div id="tiles"></div><span id="storage"></span><button id="closeBook">Volver</button></dialog>
 <dialog id="moonBook" aria-labelledby="moonTitle">
-<img src="globo-luna.png" alt="">
+<img src="globo-luna.webp" alt="">
 <div><small>RECOMPENSA 03</small><h2 id="moonTitle">Noche de luna</h2>
 <p id="moonCount"></p><button id="moonToggle"></button><button id="moonBack">Volver</button></div>
 </dialog>
 </section>
 <footer><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><small>← → o A D para moverte · Espacio para saltar · Esc para pausar</small><button id="jump">Saltar ↑</button></footer>
 </main>
-<script src="bosque.js?v=50"></script>
+<script src="bosque.js?v=52"></script>
 </html>

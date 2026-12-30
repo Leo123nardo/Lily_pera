@@ -6,7 +6,6 @@ const bg=new Image();
 
 const stride=540,endOffset=stride*2,worldWidth=endOffset+480;
 const chapterNames=["Pradera de cerezos","Río de los cerezos","Colinas de flores","Puentes del viento","Gruta de cristal","Jardín de hongos","Cascadas escondidas","Bosque de luciérnagas","Ruinas del corazón","El camino hacia Leo"];
-const chapterColors=["#ffb9cb","#72c9e8","#f7cf75","#b7e6df","#a69ae8","#f0a078","#70c6d5","#b5a3e9","#d6a38d","#ff9bb8"];
 const levels=[[[0,205,88],[125,178,58],[218,152,53],[311,178,48],[390,205,238],[665,190,58],[758,166,53],[851,142,48],[930,175,238],[1205,150,58],[1298,175,53],[1391,198,48],[1470,205,90]],[[0,205,88],[125,205,58],[218,205,53],[311,205,48],[390,205,238],[665,180,58],[758,205,53],[851,180,48],[930,205,238],[1205,205,58],[1298,180,53],[1391,205,48],[1470,205,90]],[[0,220,88],[125,190,58],[218,155,53],[311,120,48],[390,90,238],[665,125,58],[758,160,53],[843,195,72],[930,220,238],[1205,190,58],[1298,155,53],[1391,120,48],[1470,100,90]],[[0,200,88],[125,175,55,15,0,197],[218,175,50,15,0,214],[311,175,45,15,0,231],[390,200,238],[665,175,55,15,0,210],[758,150,50,15,0,227],[851,175,45,15,0,184],[930,200,238],[1205,175,55,15,0,223],[1298,175,50,15,0,180],[1391,150,45,15,0,197],[1470,175,90]],[[0,130,88],[125,165,55],[218,200,50,10,12,214],[311,220,45],[390,200,238],[665,165,55,10,12,210],[758,130,50],[851,165,45],[930,200,238],[1205,220,55],[1298,185,50],[1391,150,45,10,12,197],[1470,120,90]],[[0,205,88],[125,155,55,10,12,197],[218,205,50],[311,155,45],[390,205,238],[665,155,55],[758,205,50],[851,155,45,10,12,184],[930,205,238],[1205,155,55],[1298,205,50,10,12,180],[1391,155,45],[1470,205,90]],[[0,220,88],[125,180,52,0,18,197],[218,140,47,0,18,214],[311,100,42,0,18,231],[390,80,238],[665,120,52,0,18,210],[758,160,47,0,18,227],[851,200,42,0,18,184],[930,220,238],[1205,180,52,0,18,223],[1298,140,47,0,18,180],[1391,100,42,0,18,197],[1470,80,90]],[[0,180,88],[125,150,52],[218,180,47,10,12,214],[311,150,42],[390,180,238],[665,210,52,10,12,210],[758,180,47],[851,210,42],[930,180,238],[1205,150,52],[1298,180,47],[1391,150,42,10,12,197],[1470,180,90]],[[0,205,88],[125,165,52,10,12,197],[218,125,47],[311,165,42],[390,205,238],[665,165,52],[758,205,47],[851,165,42,10,12,184],[930,205,238],[1205,165,52],[1298,125,47,10,12,180],[1391,165,42],[1470,205,90]],[[0,210,88],[125,175,49],[218,140,44],[311,105,39,10,12,231],[390,125,238],[665,165,49],[758,205,44,10,12,227],[851,165,39],[930,125,238],[1205,165,49,10,12,223],[1298,125,44],[1391,165,39],[1470,125,90]]];
 // Río: tres tramos con nueve corazones y dos puntos de control.
 levels[1]=[[0,205,88],[125,198,58,10,3,210],[218,190,53,12,3,230],[311,200,48,9,2,190],[390,205,238],[665,195,58],[758,180,53],[851,195,48],[930,205,238],[1205,182,58],[1298,164,53,0,24,190],[1391,180,48],[1470,195,90]];
@@ -1071,12 +1070,12 @@ function populate(){
  }
  for(const i of [4,8]){
   const [a,b]=platforms[i];
-  const type=stage===0?0:(stage+i/4)%2;
+  const type=(stage+i/4)%2;
   enemies.push({type,home:a+115,floor:b});
  }
  // Los voladores vigilan los huecos, lejos de las zonas de reaparición.
- if([1,3,6,7,9].includes(stage))enemies.push({type:2,home:189,floor:159});
- if([4,7,8,9].includes(stage))enemies.push({type:3,home:stride+274,floor:153});
+ if(stage===7||stage===9)enemies.push({type:2,home:189,floor:159});
+ if(stage>=7)enemies.push({type:3,home:stride+274,floor:153});
 }
 let safeUntil=0,drift=0,shots=[],ripples=[];
 function splash(a,b){
@@ -1287,6 +1286,7 @@ function contact(prev){
  return false;
 }
 let clock,ride,hazards;
+let jumping=false,levelTicks=0,result='';
 function platformKind(i){
  if(stage===4&&[1,3,6].includes(i))return 'crumble';
  if(stage===4&&[7,9,10].includes(i))return 'blink';
@@ -1357,6 +1357,7 @@ let night=false,fade=0;
 gifts[3].name='Capucha Simi';
 const equipped=[false,false,false,false];
 let idleTicks=0;
+const best=Array(10).fill(0),stars=Array(10).fill(0);
 const storageKey='bosque-corazones-v1';
 const collected=new Set();
 let unlocked=0,localOnly=false;
@@ -1369,11 +1370,28 @@ try{
  equipped.forEach((_,i)=>{equipped[i]=saved.equipped?.[i]===true&&collected.size>=gifts[i].cost});
  equipped[2]=false;
  if(equipped[3])equipped[1]=false;
+ best.forEach((_,i)=>{
+  if(Number.isInteger(saved.best?.[i])&&saved.best[i]>0)best[i]=saved.best[i];
+  if([1,2,3].includes(saved.stars?.[i]))stars[i]=saved.stars[i];
+ });
  if(Number.isInteger(saved.level))unlocked=Math.max(0,Math.min(9,saved.level));
 }catch{localOnly=true}
 function saveProgress(){
- try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked,equipped,night}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({ids:[...collected],level:unlocked,equipped,night,best,stars}))}
  catch{localOnly=true}
+}
+function formatTime(ticks){
+ const tenths=Math.floor(ticks/6);
+ return Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+'.'+tenths%10;
+}
+function starText(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+// Una estrella por llegar, otra por los 9 corazones y otra por no perder vidas.
+function finishLevel(){
+ const n=1+(score===items.length)+(lives===3);
+ const record=!best[stage]||levelTicks<best[stage];
+ if(record)best[stage]=levelTicks;
+ stars[stage]=Math.max(stars[stage],n);
+ result=starText(n)+' · '+formatTime(levelTicks)+(record?' · ¡Nuevo récord!':'');
 }
 function collect(id){
  if(collected.has(id))return;
@@ -1423,7 +1441,7 @@ function openBook(levelsView){
    tile.className+=' skin';
    label.textContent=name;
    const globe=document.createElement('img');
-   globe.src='globo-luna.png';globe.alt='';
+   globe.src='globo-luna.webp';globe.alt='';
    tile.append(globe);
   }else if(levelsView){
    tile.disabled=!available;
@@ -1467,7 +1485,13 @@ function openBook(levelsView){
    };
    refreshSkins.push(sync);sync();
   }
-  tile.append(label,detail);grid.append(tile);
+  tile.append(label,detail);
+  if(levelsView&&best[i]){
+   const record=document.createElement('span');
+   record.textContent=starText(stars[i])+' '+formatTime(best[i]);
+   tile.append(record);
+  }
+  grid.append(tile);
  });
  book.showModal();
 }
@@ -1480,7 +1504,7 @@ function menu(){
  mode('ready','Bosque de corazones','♥ '+collected.size+' / 90 · Lily & Leo',unlocked?'Continuar · Nivel '+(unlocked+1):'Jugar');
 }
 function spawn(){
- landing=null;
+ landing=null;jumping=false;
  pollen=[];slow=breeze=0;
  safeUntil=clock+75;drift=0;shots=[];ripples=[];
  idleTicks=0;
@@ -1493,7 +1517,7 @@ function setup(){
   p.item={id:stage*9+j,x:p[0]+p[2]/2,y:p[1]-29-(stage===4&&(j===2||j===7)?17:0)};
   return p.item;
  });
- score=0;lives=3;spawn();moveScenery();
+ score=0;lives=3;levelTicks=0;result='';spawn();moveScenery();
 }
 function mode(next,title,info,action){
  if(next==="play")prepareScene();
@@ -1559,6 +1583,7 @@ function hurt(direction){
 function tick(){
  if(state==='paused')return;
  t++;
+ if(state==='play'||state==='hurt')levelTicks++;
  if(state==='hurt'){
   if(--wait===0){
    if(lives===0){
@@ -1570,8 +1595,8 @@ function tick(){
   return;
  }
  if(state==='hug'&&--wait===0){
-  if(stage===levels.length-1)mode('end','¡Juntos por fin!',collected.size+' de 90 corazones en tu colección','Jugar de nuevo');
-  else mode('win','¡Encontraste a Leo!',score+' de '+items.length+' corazones','Nivel '+(stage+2));
+  if(stage===levels.length-1)mode('end','¡Juntos por fin!',result+'\n'+collected.size+' de 90 corazones en tu colección','Jugar de nuevo');
+  else mode('win','¡Encontraste a Leo!',score+' de '+items.length+' corazones\n'+result,'Nivel '+(stage+2));
  }
  if(state!=='play')return;
  moveScenery();
@@ -1586,7 +1611,10 @@ function tick(){
  x=Math.min(worldWidth-11,Math.max(11,x+speed));
  follow();
  if(ground)grace=6;else grace--;
- if(buffer>0&&grace>0){sound.fx("jump");v=-7.6;grace=buffer=0}
+ if(buffer>0&&grace>0){sound.fx("jump");v=-7.6;grace=buffer=0;jumping=true}
+ // Soltar el botón antes recorta el salto.
+ if(jumping&&!inputs.includes('jump')&&v<-2)v=-2;
+ if(v>=0)jumping=false;
  buffer--;
  const prev=y;
  v+=.38;y+=v;ground=false;
@@ -1594,7 +1622,7 @@ function tick(){
   const [a,b,w]=p;
   if(p.off)continue;
   if(prev<=(p===previousRide?b:p.oldY)+0.001&&y>=b&&x>a-5&&x<a+w+5){if(stage<=6&&!previousRide&&v>1)landing={x,y:b,start:clock};
-   ride=p;y=b;v=0;ground=true;if(platformKind(platforms.indexOf(p))==='spring'){if(stage===1){splash(x,b);p.bounce=clock}if(stage===2||stage===5)p.bounce=clock;v=stage===2?-8.15:stage===1?-8.3:-9.2;ground=false;ride=null;grace=0;sound.fx('jump')}break}
+   ride=p;y=b;v=0;ground=true;jumping=false;if(platformKind(platforms.indexOf(p))==='spring'){if(stage===1){splash(x,b);p.bounce=clock}if(stage===2||stage===5)p.bounce=clock;v=stage===2?-8.15:stage===1?-8.3:-9.2;ground=false;ride=null;grace=0;sound.fx('jump')}break}
  }
  if(stage===1&&ride&&ride!==previousRide&&prev<y)splash(x,y);
  idleTicks=ground&&!dir?idleTicks+1:0;
@@ -1602,7 +1630,9 @@ function tick(){
   if(!h.got&&Math.abs(x-h.x)<18&&Math.abs(y-15-h.y)<23){h.got=true;score++;sound.fx('heart');collect(h.id)}
  }
  if(ride===platforms[4]||ride===platforms[8])checkpoint=Math.max(checkpoint,platforms.indexOf(ride));
- if(contact(prev))return;
+ const fall=v,hit=contact(prev);
+ if(v!==fall)jumping=false;
+ if(hit)return;
  const spike=hazards.find(([a,b])=>Math.hypot(x-a,y-13-b)<15);
  if(stage===1&&y>217){sound.fx('water');hurt(0);return}
  if(spike||y>269){
@@ -1610,6 +1640,7 @@ function tick(){
   return;
  }
  if(((stage!==5&&stage!==6)||enemies[5].dead)&&ground&&x>=endOffset+409&&y===platforms.at(-1)[1]){
+  finishLevel();
   unlocked=Math.max(unlocked,Math.min(stage+1,levels.length-1));saveProgress();
   sound.fx('win');mode('hug');x=endOffset+414;face=1;wait=90;
  }
@@ -1659,16 +1690,16 @@ const seated=[
 ];
 const impactFrames=[[146,81,619,762],[972,81,615,762]];
 const eyesClosed=new Image(),impact=new Image();
-eyesClosed.src='bosque-rescate.png';
-impact.src='bosque-golpe.png';
+eyesClosed.src='bosque-rescate.webp';
+impact.src='bosque-golpe.webp';
 const strides=[
  [[30,84,566,450],[656,84,538,472]],
  [[29,684,571,492],[656,684,540,501]]
 ];
 const friends=new Image(),running=new Image();
 friends.onload=()=>{paintCover();if($('book').open)drawStickers()};
-friends.src='bosque-reposo.png';
-running.src='bosque-carrera.png';
+friends.src='bosque-reposo.webp';
+running.src='bosque-carrera.webp';
 
 function pose(context,sheet,frame,center,feet,height){
  if(!sheet.naturalWidth)return;
@@ -1718,7 +1749,7 @@ function lilyPose(g,skin,action,cx,feet,height){
  }
 }
 simi.onload=()=>{paintCover();drawStickers()};
-simi.src='bosque-simi.png?v=23';
+simi.src='bosque-simi.webp?v=23';
 function drawSticker(canvas){
  const i=Number(canvas.dataset.reward);
  const g=canvas.getContext('2d');
@@ -2807,9 +2838,6 @@ function draw(){
   else chapterBackdrop(false);
   if(fade&&moonlight.naturalWidth)drawMoon();
   meadowBreeze();
- }else{
-  chapterBackdrop(false);
-  if(fade){ctx.save();ctx.globalAlpha=fade;chapterBackdrop(true);ctx.restore()}
  }
  ctx.save();ctx.translate(-camera,0);
  if(stage===6)lagoonNeck();
@@ -2852,6 +2880,8 @@ function draw(){
  ctx.fillText('Nivel '+(stage+1)+' / '+levels.length,17,22);ctx.font='bold 11px Georgia';rect(8,31,Math.ceil(ctx.measureText(chapterNames[stage]).width)+12,15,'#392038');ctx.fillStyle='#fff1d3';ctx.fillText(chapterNames[stage],14,42);ctx.font='bold 12px Georgia';ctx.fillStyle=ink;
  heart(100,18);ctx.fillText(score+' / '+items.length,115,22);
  for(let i=0;i<3;i++)heart(318+i*18,18,i<lives);
+ rect(408,9,64,18,'#fff1d3');
+ ctx.fillStyle=ink;ctx.fillText(formatTime(levelTicks),418,22);
  if(state==='hurt'&&!reduced?.matches){
   ctx.save();ctx.globalAlpha=wait/hurtTime;
   heart(318+lives*18,18+(hurtTime-wait)*.7);
@@ -2976,25 +3006,37 @@ function draw(){
  })();
 
 const sceneAssets=[
- [[bg,'pradera.png'],[moonlight,'pradera-luna.png'],[cherrySheet,'pradera-sprites.png']],
- [[riverArt,'rio.png?v=29'],[riverMoon,'rio-luna.png'],[riverSheet,'rio-sprites.png']],
- [[hills,'colinas.png'],[hillsMoon,'colinas-luna.png'],[hillSheet,'colinas-sprites.png']],
- [[windArt,'viento.png'],[windArtMoon,'viento-luna.png'],[windSheet,'viento-sprites.png']],
- [[caveArt,'gruta.png'],[caveArtMoon,'gruta-luna.png'],[gemSheet,'gruta-sprites.png']],
- [[gardenArt,'jardin.png'],[gardenArtMoon,'jardin-luna.png'],[gardenSheet,'jardin-sprites.png']],
- [[fallsArt,'cascadas.png'],[fallsArtMoon,'cascadas-luna.png'],[lagoonSheet,'cascadas-sprites.png']],
- [[forestArt,'luciernagas.png'],[forestArtMoon,'luciernagas-luna.png']],
- [[ruinsArt,'ruinas.png'],[ruinsArtMoon,'ruinas-luna.png']],
- [[palaceArt,'camino-leo.png'],[palaceArtMoon,'camino-leo-luna.png']]
+ [[bg,'pradera.webp'],[moonlight,'pradera-luna.webp'],[cherrySheet,'pradera-sprites.webp']],
+ [[riverArt,'rio.webp?v=29'],[riverMoon,'rio-luna.webp'],[riverSheet,'rio-sprites.webp']],
+ [[hills,'colinas.webp'],[hillsMoon,'colinas-luna.webp'],[hillSheet,'colinas-sprites.webp']],
+ [[windArt,'viento.webp'],[windArtMoon,'viento-luna.webp'],[windSheet,'viento-sprites.webp']],
+ [[caveArt,'gruta.webp'],[caveArtMoon,'gruta-luna.webp'],[gemSheet,'gruta-sprites.webp']],
+ [[gardenArt,'jardin.webp'],[gardenArtMoon,'jardin-luna.webp'],[gardenSheet,'jardin-sprites.webp']],
+ [[fallsArt,'cascadas.webp'],[fallsArtMoon,'cascadas-luna.webp'],[lagoonSheet,'cascadas-sprites.webp']],
+ [[forestArt,'luciernagas.webp'],[forestArtMoon,'luciernagas-luna.webp']],
+ [[ruinsArt,'ruinas.webp'],[ruinsArtMoon,'ruinas-luna.webp']],
+ [[palaceArt,'camino-leo.webp'],[palaceArtMoon,'camino-leo-luna.webp']]
 ];
 
 let activeScene=-1,paintedState;
+// Una imagen que falla también queda "complete": el juego sigue con su dibujo de respaldo.
+function sceneReady(){
+ return [...sceneAssets[stage].map(a=>a[0]),friends,running,eyesClosed,impact,...(stage<4?[flightSheet]:[])].every(i=>i.complete);
+}
+function drawLoading(now){
+ rect(0,0,480,270,'#32183a');
+ ctx.save();ctx.textAlign='center';ctx.fillStyle='#fff1d3';ctx.font='bold 18px Georgia';
+ ctx.fillText('Cargando nivel '+(stage+1)+'…',240,130);
+ ctx.restore();
+ const beat=Math.floor(now/250)%3;
+ for(let i=0;i<3;i++)heart(222+i*18,156,i<=beat);
+}
 function prepareScene(){
  if(activeScene===stage)return;
 
  if(activeScene>=0)for(const [image] of sceneAssets[activeScene])image.removeAttribute?.('src');
  activeScene=stage;
- if(stage<4&&!flightSheet.src)flightSheet.src='vuelo.png';
+ if(stage<4&&!flightSheet.src)flightSheet.src='vuelo.webp';
  if(stage>=4&&flightSheet.src)flightSheet.removeAttribute?.('src');
  for(const [image,url] of sceneAssets[stage]){
   image.decoding='sync';
@@ -3009,6 +3051,9 @@ function frame(now){
   last=now;acc=0;
   if(state!==paintedState&&state!=='ready')draw();
   paintedState=state;return;
+ }
+ if(state==='play'&&!sceneReady()){
+  drawLoading(now);last=now;acc=0;return;
  }
  // On high refresh displays render only when physics has advanced.
  acc+=Math.min(100,now-last);last=now;
