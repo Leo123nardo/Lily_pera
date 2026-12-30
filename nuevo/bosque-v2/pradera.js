@@ -3,7 +3,7 @@
 const endX=18720, cameraEnd=endX-480, goal=endX-100;
 const stops=[38,1520,3100,4460,6080,7540,9100,10700,12300,13600,14720,15800,17000,18100];
 const sections=[[0,'Entrada a la pradera'],[1520,'Colinas de pétalos'],[4460,'El gran cerezo'],[7540,'Raíces escondidas'],[10700,'Colinas elevadas'],[13600,'Puente de los enamorados'],[17000,'Claro de los cerezos']];
-const hills=[],gaps=[],branches=[],bridges=[],trees=[],heartsAt=[],foes=[],arches=[];
+const hills=[],gaps=[],branches=[],bridges=[],heartsAt=[],foes=[];
 const widthBoard=22;
 function hill(a,w,depth){hills.push([a,w,depth])}
 function gap(a,w){gaps.push([a,a+w])}
@@ -14,8 +14,6 @@ function bridge(a,n,holes,weak){
  bridges.push({a,b:a+n*widthBoard,deck});
 }
 function grove(a){
- trees.push(a+148,a+635);
- arches.push(a+215,a+700);
  limb(a+55,153,112);limb(a+225,105,148);limb(a+430,134,144);
  limb(a+624,96,129);limb(a+818,125,163);limb(a+1030,150,96);
 }
@@ -23,7 +21,6 @@ function ramp(a,w){
  hill(a-390,300,31);hill(a-120,240,-34);gap(a,w);
 }
 hill(120,510,-35);hill(650,385,26);gap(1090,37);hill(1150,306,-34);
-trees.push(340,1310,1650,2810,4030,5890,7370,8930,10500,12000,13400,14600,15660,16810,17970,18580);
 for(const a of [2170,2940,3750,4270,11300,12060,12900,13400])ramp(a,a<4400?53:72);
 for(const a of [4580,6190,7770,9320])grove(a);
 gap(5920,45);gap(7425,48);gap(9000,48);gap(10550,50);
@@ -157,31 +154,8 @@ function ravine(a,b){
  }
  tex.refresh();terrainArt.push(img(a,165,'water'+a).setOrigin(0));
 }
-function rootArt(a){
- const tex=scene.textures.createCanvas('root'+a,290,110),c=tex.context;
- for(let j=0;j<290;j++){
-  const h=Math.round(90-70*Math.sin(Math.PI*(j-20)/250)+3*Math.sin(j/13));
-  const thickness=Math.round(28+6*Math.cos(j/15));
-  for(let z=0;z<thickness;z++){
-   const v=z+Math.round(2*Math.sin(j/14+z*.36)+Math.sin(j/6));
-   c.fillStyle=z<2||z>thickness-3?'#381b38':z<6?'#894154':z>thickness-8?'#552444':['#71324a','#af5356','#c86758','#f59968','#924053','#78324a','#572140'][Math.abs(v)%7];
-   c.fillRect(j,h+z,1,1);
-  }
-  if(Math.cos(j*.067)>.1){
-   c.fillStyle='#436127';c.fillRect(j,h-1,1,6+Math.round(4*Math.sin(j/4)));
-   c.fillStyle='#abd63c';c.fillRect(j,h-2,1,3);
-   if(j%13===0){c.fillStyle='#ff84af';c.fillRect(j-3,h-5,7,5);c.fillStyle='#fff0dc';c.fillRect(j-1,h-6,3,5)}
-  }
- }
- tex.refresh();terrainArt.push(img(a-20,115,'root'+a).setOrigin(0));
-}
 function createPradera(){
  for(const {a,b} of bridges)ravine(a,b);
- for(const [i,a] of trees.entries()){
-  const w=i%3===0?376:442,flip=i%4===1;
-  terrainArt.push(img(a+(flip?-1:1)*w*.17,levelAt(a)+22,'sakura').setOrigin(.5,1).setFlipX(flip).setDisplaySize(w,w*2/3));
- }
- for(const a of arches)rootArt(a);
  for(let i=0;i<endX;i+=480)paintStrip(i);
  for(const p of branches){
   p.art=img((p.a+p.b)/2,p.h,'meadow',1).setOrigin(.5,.35).setDisplaySize(p.b-p.a,41);

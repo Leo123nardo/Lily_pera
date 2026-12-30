@@ -65,7 +65,6 @@ function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
  for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet'].includes(k)?'':'../')+file+'.png');
- this.load.image('sakura','sakura.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
@@ -76,6 +75,7 @@ function create(){
  shade=this.add.image(0,-28,'night').setOrigin(0).setDisplaySize(1060,596).setAlpha(0);
  const halo=this.textures.createCanvas('halo',96,96),c=halo.context,g=c.createRadialGradient(48,48,0,48,48,48);
  g.addColorStop(0,'#fff7acaf');g.addColorStop(1,'#ffac4200');c.fillStyle=g;c.fillRect(0,0,96,96);halo.refresh();
+ if(!reduced)breeze=this.add.graphics();
  world=this.add.container(0,0).setScale(2);
  const heart=this.textures.createCanvas('heart',15,14),pen=heart.context;
  ['..####...####..','.######.######.','###############','###############','###############','.#############.','..###########..','...#########...','....#######....','.....#####.....','......###......','.......#.......'].forEach((row,j)=>[...row].forEach((v,i)=>{
@@ -89,7 +89,7 @@ function create(){
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
  player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
- if(!reduced)for(let j=0;j<55;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
+ if(!reduced)for(let j=0;j<24;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
  reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Corre cuesta abajo, salta desde las ramas y evita las tablas agrietadas.','Empezar');
 }
@@ -281,6 +281,43 @@ function drawCerezo(f){
   [35,35,33,35,35,35,35,35,28,35,33,30,35,35,34,33][partner];
  leo.setDisplaySize(lh*leo.frame.width/leo.frame.height,lh-breath);
 }
+// Screen-space effects behind all walkable surfaces. No per-frame texture creation.
+let breeze;
+function drawSky(t){
+ if(!breeze)return;
+ const g=breeze.clear(),moon=shade.alpha,day=1-moon;
+ const wrap=u=>((u%1040)+1040)%1040-40;
+ if(day>.01){
+  for(let i=0;i<5;i++){
+   const a=945-i*50+sky.x+16*Math.sin(t/190+i),w=12+i*8;
+   g.fillStyle(0xfff7bf,day*(.045+.022*Math.cos(t/80+i)));
+   g.fillTriangle(a,-2,a+w,-2,a-455,338);
+  }
+  for(let i=0;i<32;i++){
+   const u=wrap(i*107+t*.36-cam*.28),v=310+(i*37)%129;
+   g.fillStyle(0xfff7a4,day*(.24+.19*Math.sin(t/28+i)));
+   for(let j=0;j<5;j++)g.fillRect(Math.floor(u+j*4),Math.round(v+2*Math.sin(j*.7+t/18+i)),3,2);
+  }
+ }
+ for(let i=0;i<45;i++){
+  const u=Math.round(wrap(137*i-cam*.13+t*.29+18*Math.sin(t/55+i)));
+  const v=Math.round((i*79+t*.32)%530+9*Math.sin(i+t/33));
+  const pulse=.5+.5*Math.sin(i+t/25);
+  if(day>.01){
+   const w=2+Math.round(4*pulse);
+   g.fillStyle(0xfc7fae,.8*day).fillRect(u,v,w,3);
+   g.fillStyle(0xffdfed,day).fillRect(u+1,v-2,w,2);
+  }
+  if(moon>.01){
+   const sx=Math.round(50+((i*73)%968)+sky.x),sy=20+i*43%230;
+   g.fillStyle(0xfff6dd,moon*pulse).fillRect(sx,sy,2,2);
+   if(pulse>.85)g.fillStyle(0xcdfbff,moon*(pulse-.85)*5).fillRect(sx-3,sy,8,2).fillRect(sx,sy-3,2,8);
+   const h=Math.round(278+i*37%178+19*Math.cos(i+t/45));
+   g.fillStyle(0xd1ff72,.14*moon*pulse).fillRect(u-4,h-4,11,11);
+   g.fillStyle(0xfffa97,moon*pulse).fillRect(u,h,3,3);
+  }
+ }
+}
 function update(now,dt){
  if(!player)return;
  if(mode==='pause'&&night===Boolean(Math.round(shade.alpha))&&Math.abs(shade.alpha-Number(night))<.01)return;
@@ -295,6 +332,7 @@ function update(now,dt){
  world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);
  for(const h of hearts){h.s.y=h.light.y=h.b+(reduced?0:3*Math.sin(f/16+h.a));h.light.alpha=.42+.16*Math.cos(f/13+h.a)}
+ drawSky(f);
  motes.forEach((m,i)=>{
  const near=i%3===0;
  m.x=((i*97+f*(near ? .52 :.23)-cam*(near?2.28:.48))%1030+1030)%1030-30;
