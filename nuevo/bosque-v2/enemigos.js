@@ -24,7 +24,7 @@ function createFoes(){
  marks=scene.add.graphics();world.add(marks);
 }
 function enter(e,state,duration){
- e.state=state;e.age=0;e.duration=duration;e.from=e.a;e.startY=e.bottom;
+ e.recoil=null;e.state=state;e.age=0;e.duration=duration;e.from=e.a;e.startY=e.bottom;
 }
 function park(e){
  e.a=e.home;e.bottom=levelAt(e.a)-(e.type===2?57:0);
@@ -144,6 +144,13 @@ function enemyStep(e){
    if(!Number.isFinite(h)||p>=1){recoverBee(e);break}
    e.bottom=h;break;
   }
+  if(e.recoil!=null){
+   const u=Math.min(1,t/15);
+   e.a=e.from+(e.recoil-e.from)*u;
+   e.bottom=e.startY+(levelAt(e.a)-e.startY)*u*u-6*Math.sin(Math.PI*u);
+   if(u<1)break;
+   e.recoil=null;
+  }
  case 'hit':
   if(p>=1)enter(e,'return',boss?28:Math.max(30,Math.ceil(Math.abs(e.home-e.a)/1.8)));
   break;
@@ -178,7 +185,7 @@ function fight(prev){
   const boss=e===guardian;
   if(e.wave)for(const dir of [-1,1]){
    const u=waveX(e,dir);
-   if(Math.abs(x-u)<9&&y>=levelAt(u)-8&&y<=levelAt(u)+20){damage();return true}
+   if(Math.abs(x-u)<9&&y>=levelAt(u)-8&&y<=levelAt(u)+20){enemyHit(e);return true}
   }
   const top=e.bottom-foeHeight(e);
   if(Math.abs(x-e.a)>(boss?25:15)||y<top||y-24>e.bottom-3)continue;
@@ -190,7 +197,7 @@ function fight(prev){
    burst(e.a,top,e.kind.color,boss?24:12);beep(e.hp?330:580);
    return false;
   }
-  if(!exposed){damage();return true}
+  if(!exposed){enemyHit(e);return true}
  }
  return false;
 }

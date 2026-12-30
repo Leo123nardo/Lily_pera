@@ -43,7 +43,7 @@ $('go').onclick=play;$('reset').onclick=()=>{mode='start';play()};$('pause').onc
 $('moon').onclick=()=>{night=!night;$('moon').textContent=night?'☀ Día':'☾ Noche'};
 $('sound').onclick=()=>{fx=!fx;$('sound').textContent=fx?'♪ Sí':'♪ No';beep(510)};
 function press(id,k){
- if(mode!=='play')return;
+ if(mode!=='play'||powers.rescue)return;
  inputs.set(id,k);
  if(k==='jump')queue=8;
  if(k==='dash'&&!cool){face=Number(down('right'))-Number(down('left'))||face;dash=9;cool=58;vy=Math.min(0,vy);beep(240)}
@@ -83,39 +83,30 @@ function create(){
  ['..####...####..','.######.######.','###############','###############','###############','.#############.','..###########..','...#########...','....#######....','.....#####.....','......###......','.......#.......'].forEach((row,j)=>[...row].forEach((v,i)=>{
  if(v==='#'){pen.fillStyle=j<2||i===row.indexOf('#')||i===row.lastIndexOf('#')?'#802047':j<5?'#ff89af':'#f02f68';pen.fillRect(i,j,1,1)}
  }));pen.fillStyle='white';pen.fillRect(3,2,3,2);heart.refresh();
- createPradera();createBonuses();
+ createPradera();createPowers();createBonuses();
  createFoes();
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
- player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();
+ player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();createMagic();
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
  if(!reduced)for(let j=0;j<24;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
- reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Los corazones dorados te dan una vida extra. Salta sobre los enemigos cuando veas estrellas.','Empezar');
+ reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. El corazón dorado da una vida. La flor bloquea un golpe, las alas dan doble salto y la mariposa te salva de una caída. Salta sobre los enemigos cuando veas estrellas.','Empezar');
 }
 function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s}
 let respawning=false;
 function spawn(afterHit=false){
- respawning=afterHit;
+ respawning=afterHit;lastSafe={a:stops[checkpoint],p:null};powers.spent=false;
  runTicks=settle=restTicks=stridePhase=0;resetSurfaces();resetFoes(false);x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
- resetFoes(true);
+ resetFoes(true);resetPowers();
  for(const h of [...hearts,...bonuses]){h.s.visible=h.light.visible=true}
  pool.forEach(s=>s.visible=false);hud()
 }
 const maxLife=5,bonuses=[];
 function createBonuses(){
- const texture=scene.textures.createCanvas('bonus',19,17),c=texture.context;
- const palette=['','#652035','#ff9b15','#ffe449','#fffef1'];
- ['..11111.....11111..','.1223221...1223321.','1234433211123333321','1244333321233333331',
- '1233333333333333331','1233333311133333331','1233333314133333331','.12333111411133321.',
- '..123314444413321..','...1231114111321...','....12331413321....','.....123111321.....',
- '......1233321......','.......12321.......','........121........','.........1.........'].forEach((row,v)=>{
-  [...row].forEach((ch,u)=>{if(ch!=='.'){c.fillStyle=palette[+ch];c.fillRect(u,v,1,1)}});
- });
- texture.refresh();
  for(const a of [580,4525,10630,13670,15885,18145]){
   const b=levelAt(a)-22;
   bonuses.push({a,b,light:img(a,b,'halo').setDisplaySize(52,52),s:img(a,b,'bonus')});
@@ -140,6 +131,8 @@ function tick(){
  for(const s of pool)if(s.visible){s.x+=s.dx;s.y+=s.dy;s.dy+=.14;s.alpha=--s.ttl/24;if(!s.ttl)s.visible=false}
  if(mode==='hurt'){if(!--finish){if(!life){mode='lost';panel('Otro intento','Conseguiste '+score+' de 9 corazones.','Volver a jugar')}else{spawn(true);mode='play'}}return}
  if(mode==='hug'){if(!--finish){mode='win';panel('¡Juntos otra vez!',score+' de 9 corazones · Pradera completada','Jugar de nuevo')}return}
+ if(powers.rescue){carry();return}
+ if(powers.wings>0&&--powers.wings%60===0)powerHud();
  springs();advanceFoes();
  const dir=+down('right')-+down('left');
  if(inv)inv--;if(cool)cool--;if(land)land--;
@@ -148,6 +141,9 @@ function tick(){
  if(queue&&grace){vy=foot?.art&&!foot.stone?-9.45:-8;
  if(foot?.art&&!foot.stone){foot.v=-2;burst(x,y,0xff8cbd,8)}
  foot=null;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
+ else if(queue&&!ground&&powers.wings&&!powers.spent){
+  vy=-7.8;dash=queue=grace=0;powers.spent=true;jumpStart=clock;burst(x,y,0xffa2ce,10);beep(620);
+ }
  if(queue)queue--;
  const prev=y,from=x;
  if(dash){vx=face*5.7;vy=Math.min(0,vy+.39);dash--;burst(x,y-8,0xffbed6,1)}
@@ -183,7 +179,8 @@ function tick(){
  for(const h of hearts)if(h.s.visible&&Math.hypot(x-h.a,y-15-h.b)<20){
  h.s.visible=h.light.visible=false;score++;hud();burst(h.a,h.b,0xffdd64,13);beep(680+score*36)
  }
- takeBonus();
+ takeBonus();rememberSafe();takePowers();
+ if(!ground&&y>247&&powers.fairy)return beginRescue();
  if(y>281)return damage();
  if(fight(prev))return;
  if(on&&x>=goal){rise=0;mode='hug';finish=132;x=goal-1;face=1;vx=0;burst((goal+12),168,0xff7399,25);beep(810,.35)}
@@ -377,7 +374,7 @@ function update(now,dt){
  while(acc>=1000/60){acc-=1000/60;tick();if(mode==='win'||mode==='lost')break}
  }
  const f=mode==='start'?now*.06:clock;
- drawPradera(f);drawFoes();drawCerezo(f);
+ drawPradera(f);drawFoes();drawCerezo(f);drawPowers(f);
  shadow.setPosition(x,y).setVisible(ground);glow.setPosition(x,y-14).setAlpha(shade.alpha*.55);
  world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);
