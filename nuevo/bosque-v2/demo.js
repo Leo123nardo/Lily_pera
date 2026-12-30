@@ -59,6 +59,7 @@ for(const b of document.querySelectorAll('[data-key]')){
 }
 window.onblur=()=>{inputs.clear();if(mode==='play')pause()};
 function preload(){
+ Rio.preload(this.load);
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
  for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos','jardin'].includes(k)?'':'../')+file+'.png');
@@ -83,8 +84,8 @@ function create(){
  ['..####...####..','.######.######.','###############','###############','###############','.#############.','..###########..','...#########...','....#######....','.....#####.....','......###......','.......#.......'].forEach((row,j)=>[...row].forEach((v,i)=>{
  if(v==='#'){pen.fillStyle=j<2||i===row.indexOf('#')||i===row.lastIndexOf('#')?'#802047':j<5?'#ff89af':'#f02f68';pen.fillRect(i,j,1,1)}
  }));pen.fillStyle='white';pen.fillRect(3,2,3,2);heart.refresh();
- createPradera();createPowers();createBonuses();
- createFoes();
+ Rio.build();createPradera();createPowers();createBonuses();
+ createFoes();Rio.bind();
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
  player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();makeRibbon();createMagic();
@@ -97,11 +98,11 @@ function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s
 let respawning=false;
 function spawn(afterHit=false){
  respawning=afterHit;lastSafe={a:stops[checkpoint],p:null};powers.spent=false;
- runTicks=settle=restTicks=stridePhase=0;resetSurfaces();resetFoes(false);x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
+ runTicks=settle=restTicks=stridePhase=0;resetSurfaces();if(river)Rio.reset(false);else resetFoes(false);x=stops[checkpoint];y=river?205:levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
- resetFoes(true);resetPowers();
+ if(river)Rio.reset(true);else resetFoes(true);resetPowers();
  for(const h of [...hearts,...bonuses]){h.s.visible=h.light.visible=true}
  pool.forEach(s=>s.visible=false);hud()
 }
@@ -133,12 +134,12 @@ function tick(){
  if(mode==='hug'){if(!--finish){mode='win';panel()}return}
  if(powers.rescue){carry();return}
  if(powers.wings>0&&--powers.wings%60===0)powerHud();
- springs();advanceFoes();
+ if(river){Rio.surfaces();Rio.advance()}else{springs();advanceFoes()}
  const dir=+down('right')-+down('left');
  if(inv)inv--;if(cool)cool--;if(land)land--;
  if(ground)grace=6;else if(grace)grace--;
  if(dir&&!dash)face=dir;
- if(queue&&grace){vy=foot?.art&&!foot.stone?-9.45:-8;
+ if(queue&&grace){vy=foot?.k===0?-9.7:foot?.art&&!foot.stone?-9.45:-8;
  if(foot?.art&&!foot.stone){foot.v=-2;burst(x,y,0xff8cbd,8)}
  foot=null;grace=queue=0;ground=false;beep(380);burst(x,y,0xffcbe2,4)}
  else if(queue&&!ground&&powers.wings&&!powers.spent){
@@ -160,9 +161,9 @@ function tick(){
  }
  vy=Math.min(10,vy+(vy<0&&!down('jump') ? .76 :.39));
  }
- x=clamp(x+vx,9,guardian.hp||guardian.state==="fade"?arena.right:endX-9);y+=vy;
+ x=clamp(x+vx,9,(river?Rio.locked:guardian.hp||guardian.state==="fade")?arena.right:endX-9);y+=vy;
  if(trail&&!reduced&&clock%5===0&&Math.abs(vx)>1.5)burst(x-face*11,y-6,trails[trail],1);
- const on=landOnSurface(prev,ground,from);
+ const on=river?Rio.landOn(prev,ground):landOnSurface(prev,ground,from);
  if(on&&!reduced&&Math.abs(vx)>3.1&&clock%4===0)burst(x-9*face,y-2,0xff96bf,2);
  ground=on;
  restTicks=ground&&Math.abs(vx)<=.4?restTicks+1:0;
@@ -183,7 +184,7 @@ function tick(){
  takeBonus();rememberSafe();takePowers();
  if(!ground&&y>247&&powers.fairy)return beginRescue();
  if(y>281)return damage();
- if(fight(prev))return;
+ if(river?Rio.contact(prev):fight(prev))return;
  if(on&&x>=goal){rise=0;mode='hug';finish=132;x=goal-1;face=1;vx=0;burst((goal+12),168,0xff7399,25);beep(810,.35)}
 }
 function damage(){life--;hud();mode='hurt';finish=42;inputs.clear();beep(98,.3);burst(x,y-14,0xff5786,16)}
@@ -329,7 +330,7 @@ function gardenWind(g,t,moon,wrap){
  }
 }
 function drawSky(t){
- twilight.alpha=clamp((x-14800)/1600,0,1)*(1-shade.alpha)*.53;
+ twilight.alpha=river?0:clamp((x-14800)/1600,0,1)*(1-shade.alpha)*.53;
  if(!breeze)return;
  const g=breeze.clear(),moon=shade.alpha,day=1-moon;
  const wrap=u=>((u%1040)+1040)%1040-40;
@@ -377,7 +378,7 @@ function update(now,dt){
  while(acc>=1000/60){acc-=1000/60;tick();if(mode==='win'||mode==='lost')break}
  }
  const f=mode==='start'?now*.06:clock;
- drawPradera(f);drawFoes();drawCerezo(f);drawPowers(f);
+ if(river)Rio.draw(f);else{drawPradera(f);drawFoes()}drawCerezo(f);drawPowers(f);
  shadow.setPosition(x,y).setVisible(ground);glow.setPosition(x,y-14).setAlpha(shade.alpha*.55);
  world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);

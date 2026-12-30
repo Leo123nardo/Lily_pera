@@ -136,12 +136,12 @@ async function paintLevels(){
  const ids=[wrap(-1),n,wrap(1)];
  const images=await Promise.all(ids.map(i=>photo(i,moon)));
  if(version!==revision||el!==$('cards')||screenId!=='levels')return;
- const action=n?'Próximamente':mode==='pause'?'Continuar':'Jugar';
+ const action=n>1?'Próximamente':mode==='pause'&&river===!!n?'Continuar':'Jugar';
  el.innerHTML='<strong>'+names[n]+'</strong>'+ids.map((i,j)=>{
-  const id=['leftCard',n?'locked':'go','rightCard'][j];
+  const id=['leftCard',n>1?'locked':'go','rightCard'][j];
   return '<button class="postal" id="'+id+'" data-level="'+i+'" aria-label="'+names[i]+(j===1?' · '+action:'')+'">'+
-   (images[j]?'':'<small>'+names[i]+'</small>')+(i?icon('lock'):model(2))+'</button>';
- }).join('')+('<'+(n?'span':'button')+' id="dots">'+(n+1)+' / '+names.length+' · '+action+(n?'</span>':'</button>'));
+   (images[j]?'':'<small>'+names[i]+'</small>')+(i>1?icon('lock'):model(2))+'</button>';
+ }).join('')+('<'+(n>1?'span':'button')+' id="dots">'+(n+1)+' / '+names.length+' · '+action+(n>1?'</span>':'</button>'));
  el.querySelectorAll('.postal').forEach((b,j)=>{if(images[j])b.prepend(images[j])});
  el.setAttribute('aria-busy','false');
  photo(wrap(-2),moon);photo(wrap(2),moon);
@@ -195,7 +195,7 @@ function showMenu(page){
  }else{
   const paused=page==='pause',win=mode==='win';
   html='<article><h2>'+(paused?'Pausa':win?'¡Juntos otra vez!':'Otro intento')+'</h2><p>♥ '+score+' / 9'+(paused?' · Punto de control '+(checkpoint+1):'')+'</p>'+
-  choice('go',paused?'Seguir':'Volver a jugar','primary')+(paused?choice('reset','Reiniciar'):'')+choice('home','Menú principal')+'</article>';
+  (win&&!river?choice('rio','Río de los cerezos →','primary'):'')+choice('go',paused?'Seguir':'Volver a jugar','primary')+(paused?choice('reset','Reiniciar'):'')+choice('home','Menú principal')+'</article>';
  }
  box.innerHTML=html;if(page==='levels')paintLevels();
 }
@@ -213,7 +213,11 @@ $('panel').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const id=b.id;
  beep(575,.065);
- if(id==='go'||(id==='dots'&&!place))play();
+ if(id==='rio'||(screenId==='levels'&&['go','dots'].includes(id)&&place<2)){
+  const index=id==='rio'?1:place;
+  if(river!==!!index)mode='start';
+  Rio.select(index);play();
+ }else if(id==='go')play();
  else if(id==='reset'){mode='start';play()}
  else if(id==='back')menuBack();
  else if(id==='prev'||id==='leftCard')moveCard(-1);

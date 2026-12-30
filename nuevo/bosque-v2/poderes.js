@@ -141,7 +141,7 @@ function rememberSafe(){
  if(!ground)return;
  powers.spent=false;
  if(foot){
-  if(!foot.weak)lastSafe={a:clamp(x,foot.a+8,foot.b-8),p:foot};
+  if(!foot.weak&&(!river||![3,5].includes(foot.k)))lastSafe={a:clamp(x,foot.a+8,foot.b-8),p:foot};
  }else if(floorMap[Math.round(x)-8]<300&&floorMap[Math.round(x)+8]<300)lastSafe={a:x,p:null};
 }
 function beginRescue(){
@@ -152,7 +152,7 @@ function beginRescue(){
 }
 function carry(){
  const r=powers.rescue,t=++r.age/(reduced?24:96);
- const target=surfaceY(lastSafe.a,lastSafe.p);
+ const target=river?(lastSafe.p?.h??205):surfaceY(lastSafe.a,lastSafe.p);
  const p=clamp((t-.13)/.87,0,1),ease=p*p*(3-2*p);
  x=r.a+(lastSafe.a-r.a)*ease;
  y=r.b+(target-r.b)*ease-84*Math.sin(Math.PI*p);
