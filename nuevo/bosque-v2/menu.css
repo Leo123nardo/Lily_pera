@@ -14,38 +14,51 @@ body.shelter.moon{background:radial-gradient(ellipse at center,#493248,#140e23)}
 .shelter header button,#return,#effects{padding:7px 9px;background:#61242e;border:2px solid #edbb72;color:#fff4d2;white-space:nowrap}
 .shelter nav{gap:4px}
 .shelter #panel{display:block;inset:0;background:#532821;backdrop-filter:none}
-.board{position:absolute;inset:0;background-repeat:no-repeat;font:bold 4.3cqw/1.1 Georgia;color:#522134}
-.board button,#panel .board #go{position:absolute;display:grid;place-items:center;background:transparent;border:0;border-radius:3cqw;padding:0;font:inherit;color:inherit;touch-action:manipulation}
-.board button:focus-visible{outline:.75cqw solid #ffeb83;outline-offset:.2cqw}
-@media(hover:hover){.board button:not(:disabled):hover{box-shadow:inset 0 0 4cqw #fff38270}}
-.board button:active{background:#ffc48738}
-.label,.sceneName,.soon{display:grid;place-items:center;background:linear-gradient(#bc3453,#751634);color:#fff3d8;text-shadow:0 .4cqw #42152b;border-radius:8cqw;width:94%;height:77%;font-size:5cqw}
-.board .sceneName,.soon{position:absolute;background:#ffdfab;color:#572535;text-shadow:none;font-size:4.2cqw;left:21%;width:59%;height:8%;top:20%}
-.soon{background:#572535;color:#ffedb5;left:29%;width:42%;height:7%;top:82%;font-size:3.3cqw}
-.postcard{width:96%;height:100%;display:grid;place-items:center;border:1.5cqw solid #ffedc0;box-shadow:0 0 0 .5cqw #672721,0 1cqw 1cqw #32112399;border-radius:2cqw;background-size:cover;background-position:center;color:#ffdb47;text-shadow:0 1px 4px #200b17}
-#leftCard .postcard,#locked .postcard{transform:rotate(3deg)}
-#rightCard .postcard{transform:rotate(-3deg)}
-.lock{width:8cqw;height:10cqw;background:url(refugio.png) -116.2cqw -52cqw/406.57cqw 97.42cqw;border-radius:4cqw 4cqw 1cqw 1cqw}
-.dressing{position:absolute;left:5%;top:20%;width:44%;height:58%;background:radial-gradient(#ab5d32,#53202c);border:1cqw ridge #e89f57;border-radius:45% 45% 8% 8%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:2%}
-.model{background-image:url(../bosque-reposo.webp);width:83%;max-height:83%}
-.dressing strong{font:bold 3.6cqw Georgia;color:#ffedbf;margin-bottom:3%}
-.dressing img{width:60%;margin:auto}
-.board img{image-rendering:pixelated;object-fit:contain}
-.board [data-slot] img,.plainBow,.pageWing{display:grid;place-items:center;width:94%;height:93%;background:linear-gradient(#943d49,#562038);border-radius:2.5cqw;font-size:10cqw}
-.board [data-slot] img,.pageWing img{max-width:100%;max-height:14cqw}
-.board [aria-pressed=true]:not(#slot2):not(#power1){box-shadow:0 0 0 .6cqw #ffda00,inset 0 0 0 .6cqw #ffff86}
-.picture,.explain{position:absolute;top:37%;left:6%;width:43%;height:42%;background:radial-gradient(#fffef2,#ffdaa8);border-radius:8%;display:flex;align-items:center;justify-content:center;flex-direction:column}
-.picture img{width:82%;filter:drop-shadow(0 .8cqw 1cqw #c4676399)}
-.explain{left:51%;top:38%;height:40%;width:42%;border:.6cqw double #ba753c;padding:1.6cqw;background:#ffefcc;font-size:4.7cqw}
-.explain i{font-size:4cqw;color:#c33354;margin:1cqw 0}
-.spoken{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.room{position:absolute;inset:0;background:url(interior-hd.png) center/100% 100%;color:#fff4d0;font:bold 4cqw/1.05 Georgia,serif}
+.moon .room{background-image:linear-gradient(#34246944,#190d4144),url(interior-hd.png)}
+.room h2{position:absolute;top:4%;margin:0;width:100%;font:bold 6.6cqw Georgia;paint-order:stroke;stroke:none;-webkit-text-stroke:1.1cqw #4e1426;text-shadow:0 .65cqw #411324}
+#panel .room button{display:grid;place-items:center;padding:0;color:inherit;font:inherit;border:.65cqw solid #ffdb83;border-radius:3cqw;background:linear-gradient(#bf4655,#741532);box-shadow:0 0 0 .52cqw #501a26,0 .9cqw .6cqw #351212aa,inset 0 .6cqw #ff9586;text-shadow:0 .35cqw #411322}
+.room button:hover{filter:brightness(1.1)}
+.room button:focus-visible{outline:.65cqw solid white;outline-offset:.6cqw}
+.room svg{display:block;width:90%;height:90%;filter:drop-shadow(0 .5cqw .35cqw #33102255)}
+#panel .room :is(#back,#prev,#next){position:absolute;left:2%;width:11%;height:12%;top:3%;font-size:7cqw;z-index:3}
+#panel .room :is(#prev,#next){top:47%;font: bold 11cqw/.8 Georgia;height:14%;width:9%;color:#ffea78}
+#panel .room #next{left:auto;right:2%}
+#cards{position:absolute;inset:0;touch-action:pan-y}
+#cards strong,.dressing strong,#panel .room #dots{position:absolute;top:19%;left:17%;width:66%;padding:1.6cqw 0;border-radius:6cqw;color:#521b30;background:linear-gradient(#fff8d7,#ffd391);border:.45cqw solid #a45121;box-shadow:0 .7cqw 1cqw #40151fcc;text-shadow:none}
+#cards strong:before,#cards strong:after{content:" ♥ ";color:#cf2950}
+#panel .room .postal{position:absolute;overflow:hidden;top:36%;left:8%;width:26%;height:37%;border:1.5cqw solid #ffedbd;background:#6a3340;transform:rotate(-4deg);box-shadow:0 1cqw 2cqw #371019}
+#panel .room #rightCard{left:66%;transform:rotate(4deg)}
+#panel .room :is(#go,#locked){left:29%;width:42%;top:31%;height:48%;transform:rotate(2deg);z-index:2;box-shadow:0 0 0 .5cqw #ffbf4d,0 1.2cqw 2cqw #391220}
+.postal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.postal>svg,.postal .model{position:absolute;width:34%;height:auto;bottom:5%;filter:drop-shadow(0 .4cqw .5cqw #391220)}
+.postal .model{left:3%}
+.postal .model svg{display:none}
+#panel .room #dots{top:82%;left:24%;width:52%;font-size:3.6cqw}
+.wardrobe,.tabs{position:absolute;display:grid;inset:21% 7% 23% 51%;grid-template:repeat(3,1fr)/1fr 1fr;gap:2cqw}
+#panel .room [aria-pressed]{background:linear-gradient(#995047,#522039);min-height:0;min-width:0;position:relative}
+#panel .room [aria-pressed=true]{border-color:#fff76c;box-shadow:0 0 0 .75cqw #ffad00,0 0 3cqw #ffbd35;background:linear-gradient(#ec8752,#a52e45)}
+.room [aria-pressed] svg{position:absolute}
+.dressing{position:absolute;inset:21% 52% 23% 5%;display:grid;place-items:center;background:radial-gradient(ellipse,#fff9c7,transparent 72%)}
+.model{display:block;position:relative;background-image:url(../bosque-reposo.webp);width:100%}
+.dressing .model,.dressing>svg{width:79%;margin-bottom:8cqw}
+.model svg{position:absolute;width:44%;height:auto;left:43%;top:48%}
+#slot3 .model{width:51%;position:absolute}
+.dressing strong{top:auto;bottom:0;width:100%;left:0;font-size:3.6cqw}
+#panel .room #equip{position:absolute;inset:81% 24% 7%;font-size:5cqw;border-radius:6cqw}
+.paper{position:absolute;inset:18% 5% 10%;border:1cqw solid #823242;border-radius:5cqw;box-shadow:0 1cqw #57132c,0 2cqw 2cqw #391618;background:linear-gradient(90deg,#ffdfac,#fff5d7 6%,#ffedca 45%,#d49963 50%,#ffedca 55%,#fff5d7 94%,#ffdfac)}
+.tabs{inset:6% 5% 66%;grid-template:1fr/repeat(4,1fr)}
+.picture,.explain{position:absolute;inset:40% 53% 7% 3%;display:grid;place-items:center;background:radial-gradient(#fff,#ffd58666 45%,transparent 70%)}
+.explain{inset:40% 4% 7% 54%;color:#51192c;align-content:center;border:.4cqw dashed #c78752;border-radius:2cqw;padding:1cqw;font-size:3.8cqw}
+.explain b{font-size:4.5cqw}
+.explain i{color:#c03154;margin:1cqw}
 #panel:is(.pause,.result,.trails){background:#260f195c;backdrop-filter:none;inset:0;place-items:center}
 #panel:is(.pause,.result,.trails) article{background:repeating-linear-gradient(#712e23,#873e28 4cqw,#492117 4.2cqw);box-shadow:0 0 0 .6cqw #39151d,0 1cqw 3cqw #270916a8;border:.5cqw ridge #ffc06f;padding:2cqw 4cqw;color:#ffebc0;min-width:40cqw}
 #panel article h2{font:bold 4.5cqw Georgia;margin:0;text-shadow:0 .35cqw #481427}
 #panel article p{font-size:max(12px,1.8cqw);margin:1cqw auto}
 #panel article button{background:linear-gradient(#9e2447,#67112e);border:.35cqw solid #f3b95b;padding:.9cqw 2cqw;font:bold max(13px,2.4cqw) Georgia;display:block;margin:1cqw auto;width:100%}
 .trailGrid{display:flex;gap:.8cqw}
-.trailGrid img{width:6cqw;height:6cqw;object-fit:contain;image-rendering:pixelated}
+.trailGrid svg{width:6cqw;height:6cqw}
 #panel article button[aria-pressed=true]{background:#c27224}
 @media(max-width:500px),(max-height:500px){
  .shelter header button,#return,#effects{font-size:12px;padding:6px}
@@ -54,12 +67,6 @@ body.shelter.moon{background:radial-gradient(ellipse at center,#493248,#140e23)}
  #panel article button{min-height:8cqw}
 }
 @media(max-height:375px){.shelter header strong{display:none}.shelter header nav{margin:auto}.shelter header button,#return,#effects{padding:4px;font-size:10px}}
-
-.board .plainBow,.board .pageWing{width:100%;height:100%;border:0.7cqw solid #f9c587;box-shadow:0 0 0 .8cqw #5c2032}
-.board .plainBow img{width:80%;max-height:12cqw}
-.board .pageWing img{width:92%}
-
-.board #slot2:not([aria-pressed=true]),.board #power1:not([aria-pressed=true]){background:#642234}
 
 /* Independent vector lettering and controls over the full resolution portrait. */
 .cabin{position:absolute;inset:0;background:#612f19 url(portada-hd.png) center/100% 100% no-repeat}

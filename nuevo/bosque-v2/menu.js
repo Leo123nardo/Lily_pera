@@ -76,63 +76,87 @@ function costume(texture,lily,close,hurt,h){
   leo.displayWidth=leo.displayHeight*leo.frame.width/leo.frame.height;
  }
 }
+// Scalable menu artwork. The small in-game sprites stay at their native scale.
 function icon(k){
- const url=k==='globo-luna'?'../globo-luna.png':scene.textures.get(k).getSourceImage().toDataURL();
- return '<img alt="" src="'+url+'">';
+ const mirror=path=>path+'<g transform="translate(100 0) scale(-1 1)">'+path+'</g>';
+ const heart='<path d="M50 88C37 76 6 54 6 30C6 7 35 2 50 22C65 2 94 7 94 30C94 54 63 76 50 88Z"/>';
+ const art={
+ heart,bonus:heart+'<path d="M44 29h12v12h12v12H56v12H44V53H32V41h12Z" fill="#fff9cf" stroke="#ba500f" stroke-width="2"/>',
+ lock:'<path d="M29 48V32a21 21 0 0 1 42 0v16" fill="none" stroke-width="16"/><path d="M29 48V32a21 21 0 0 1 42 0v16" fill="none" stroke="#fff4bc" stroke-width="8"/><rect x="16" y="40" width="68" height="49" rx="9"/><path d="M50 58v14" stroke-width="9"/><circle cx="50" cy="59" r="6" fill="#451623"/>',
+ shield:Array.from({length:10},(_,i)=>'<g transform="rotate('+i*36+' 50 50)"><path d="M50 29C24 15 40 -2 50 9C61 -2 75 16 50 29Z" stroke-width="2"/><path d="M41 14l3 -3" stroke="white" stroke-width="3"/></g>').join('')+'<path d="M50 32Q53 48 67 50Q53 53 50 68Q47 53 33 50Q47 47 50 32" fill="#ffe680" stroke-width="2"/>',
+ wings:mirror('<path d="M49 80Q18 83 21 69Q8 69 13 55Q1 50 8 15Q14 24 35 30Q51 36 49 80Z"/><path d="M13 31Q40 43 43 65M17 48L32 57M23 63L35 67" stroke="#fff2ed" fill="none"/>')+'<circle cx="50" cy="76" r="7" fill="#ffe778"/>',
+ fairy:mirror('<path d="M50 52C3 64 -9 0 19 11Q45 20 50 52C41 106 -8 82 21 54"/><path d="M21 27L38 43M26 68L36 61" stroke="white" stroke-width="7"/><path d="M50 43Q48 26 40 22" fill="none"/>')+'<ellipse cx="50" cy="56" rx="5" ry="20" fill="#ffcf62"/>',
+ bow:mirror('<path d="M45 50L13 84L33 81L37 93L52 54Z"/><path d="M51 43Q3 -14 7 43Q1 86 51 50Z"/><path d="M20 41l12 4"/>')+'<g transform="translate(31 28) scale(.38)" fill="#ffd35e" stroke-width="9">'+heart+'</g>',
+ scarf:'<path d="M68 46L93 72L73 70L65 88L50 57" fill="#b31838"/><path d="M9 28Q58 7 90 20L81 45L47 83L13 49Z"/><path d="M13 31Q21 58 84 32M20 55L60 51" fill="none"/>',
+ coat:'<path d="M35 25Q50 15 65 25L84 29L96 72L76 79L70 61V87H30V61L24 79L4 72L16 29Z" fill="#fff5eb"/><path d="M16 42L31 47H69L85 42M11 60L27 65M73 65L90 60M31 68H69" fill="none" stroke-width="10"/><path d="M50 35Q3 8 50 9Q97 8 50 35Z" fill="#fff5ef"/><path d="M45 34V52M55 34V52" stroke="white" stroke-width="3"/>'
+ };
+ const colors={lock:'#ffad68',bonus:'#ffa609',wings:'#ff7cba',fairy:'#00cbe2',scarf:'#e7293e'};
+ const id='paint'+(++paintId);
+ return '<svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="#fff4cc"/><stop offset=".42" stop-color="'+(colors[k]||'#ff4b89')+'"/><stop offset="1" stop-color="'+(k==='fairy'?'#5055db':k==='bonus'?'#f87519':'#ba245d')+'"/></linearGradient></defs><g stroke="'+(k==='fairy'?'#16224c':'#53152c')+'" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="url(#'+id+')">'+art[k]+'</g></svg>';
 }
+let paintId=0;
 function choice(id,label,cls=''){
  return '<button id="'+id+'" class="'+cls+'">'+label+'</button>';
 }
-// Four native-size regions of the supplied illustration. Buttons share the same coordinates.
-function hit(id,label,a,b,w,h,attrs='',content=''){
- return '<button id="'+id+'" aria-label="'+label+'" style="left:'+a/4.26+'%;top:'+b/3.9+'%;width:'+w/4.26+'%;height:'+h/3.9+'%" '+attrs+'>'+content+'</button>';
+function model(i){
+ const [a,b,w,h]=[[49,650,492,575],[49,34,492,565],[49,34,492,565],[702,650,419,575]][i];
+ const im=scene.textures.get('dress').getSourceImage();
+ return `<span class="model" style="aspect-ratio:${w}/${h};background-size:${100*im.width/w}% ${100*im.height/h}%;background-position:${100*a/(im.width-w)}% ${100*b/(im.height-h)}%">${i===1?icon('scarf'):i===2?icon('bow'):''}</span>`;
 }
-function painting(a,b,w,h){
- return 'background-image:url(refugio.png);background-size:'+173200/w+'% '+41500/h+'%;background-position:'+100*a/(1732-w)+'% '+100*b/(415-h)+'%';
+function board(title,body){
+ return '<div class="room"><h2>'+title+'</h2>'+body+'</div>';
 }
-function levelPage(start){
- const next=(place+1)%names.length,prev=(place+names.length-1)%names.length;
- let html=hit('back','Volver',5,3,57,53)+hit('prev','Nivel anterior',0,174,43,66)+hit('next','Nivel siguiente',383,174,43,66);
- for(const [i,a,id] of [[prev,30,'leftCard'],[place,119,place?'locked':'go'],[next,293,'rightCard']]){
-  const center=i===place;
-  const card=place?'<span class="postcard" style="background-image:url(../'+scenes[i]+'.png)">'+(i?'<b class="lock"></b>':'▶')+'</span>':'';
-  html+=hit(id,names[i]+(i?' · Próximamente':' · '+start),a,center?128:142,center?169:96,center?176:139,'data-level="'+i+'"',card);
+
+const previews=new Map();
+function photo(i,moon){
+ const path='../'+scenes[i]+(moon?'-luna':'');
+ if(!previews.has(path)){
+  const pending=(async()=>{
+   for(const ext of ['.webp','.png']){
+    const im=new Image();im.alt='';im.src=path+ext;
+    try{await im.decode();return im}catch{}
+   }
+   if(previews.get(path)===pending)previews.delete(path);
+   return null;
+  })();
+  if(previews.size>=8)previews.delete(previews.keys().next().value);
+  previews.set(path,pending);
  }
- if(place)html+='<strong class="sceneName">'+names[place]+'</strong><span class="soon">'+(place+1)+' / 10 · Próximamente</span>';
- else html+=hit('dots','Siguiente nivel',155,311,99,43);
- return html;
+ return previews.get(path);
+}
+function levelPage(){
+ return board('Niveles',choice('back','←')+'<div id="cards" aria-live="polite"><strong>Cargando…</strong></div><button id="prev" aria-label="Nivel anterior">‹</button><button id="next" aria-label="Nivel siguiente">›</button>');
+}
+let revision=0;
+async function paintLevels(){
+ const el=$('cards'),n=place,moon=night,version=++revision;
+ const wrap=d=>(n+d+names.length)%names.length;
+ el.setAttribute('aria-busy','true');
+ for(const id of ['go','dots'])if($(id)?.matches('button'))$(id).disabled=true;
+ const ids=[wrap(-1),n,wrap(1)];
+ const images=await Promise.all(ids.map(i=>photo(i,moon)));
+ if(version!==revision||el!==$('cards')||screenId!=='levels')return;
+ const action=n?'Próximamente':mode==='pause'?'Continuar':'Jugar';
+ el.innerHTML='<strong>'+names[n]+'</strong>'+ids.map((i,j)=>{
+  const id=['leftCard',n?'locked':'go','rightCard'][j];
+  return '<button class="postal" id="'+id+'" data-level="'+i+'" aria-label="'+names[i]+(j===1?' · '+action:'')+'">'+
+   (images[j]?'':'<small>'+names[i]+'</small>')+(i?icon('lock'):model(2))+'</button>';
+ }).join('')+('<'+(n?'span':'button')+' id="dots">'+(n+1)+' / '+names.length+' · '+action+(n?'</span>':'</button>'));
+ el.querySelectorAll('.postal').forEach((b,j)=>{if(images[j])b.prepend(images[j])});
+ el.setAttribute('aria-busy','false');
+ photo(wrap(-2),moon);photo(wrap(2),moon);
 }
 function collectionPage(){
  const [name,need]=outfits[selected],active=selected===3?dog:selected<3?look===selected:trail===selected-2;
  const desc=need>best?'♥ '+best+' / '+need:active?'Desequipar':'Equipar';
- let html='';
- for(let i=0;i<6;i++){
-  const [title,n]=outfits[i],chosen=selected===i;
-  const cover=i===2&&!chosen?'<i class="plainBow">'+icon('bow')+'</i>':i>=4&&best>=n?icon(prizes[i-2][1]):'';
-  html+=hit('slot'+i,title,214+(i%2)*97,77+Math.floor(i/2)*73,89,67,
-   'data-slot="'+i+'" aria-pressed="'+chosen+'"',cover);
- }
- if(selected!==2){
-  let preview=selected<4?'':icon(prizes[selected-2][1]);
-  if(selected<4){
-   const [a,b,w,h]=[[49,650,492,575],[49,34,492,565],[],[702,650,419,575]][selected];
-   const image=scene.textures.get('dress').getSourceImage();
-   preview='<i class="model" style="aspect-ratio:'+w+'/'+h+';background-size:'+100*image.width/w+'% '+100*image.height/h+'%;background-position:'+100*a/(image.width-w)+'% '+100*b/(image.height-h)+'%"></i>';
-  }
-  if(selected===1)preview+='<div style="position:absolute;left:44%;top:53%;width:36%">'+icon('scarf')+'</div>';
-  html+='<div class="dressing">'+preview+'<strong>'+name+'</strong></div>';
- }
- return html+hit('equip',desc+' · '+name,91,316,244,53,need>best?'disabled':'',desc==='Equipar'?'':'<span class="label">'+desc+'</span>');
+ const item=i=>i===3?model(3):icon(['coat','scarf','bow',null,'bonus','fairy'][i]);
+ const grid=outfits.map(([title,n],i)=>'<button id="slot'+i+'" aria-label="'+title+'" data-slot="'+i+'" aria-pressed="'+(selected===i)+'">'+(best<n?icon('lock'):item(i))+'</button>').join('');
+ return board('Colección','<div class="dressing">'+(selected<4?model(selected):item(selected))+'<strong>'+name+'</strong></div><div class="wardrobe">'+grid+'</div><button id="equip" '+(need>best?'disabled':'')+'>'+desc+'</button>');
 }
 function bookPage(){
- let html='';
- handbook.forEach(([name,effect],i)=>{
-  html+=hit('power'+i,name,42+i*89,67,83,70,'aria-pressed="'+(power===i)+'" data-power="'+i+'"',
-   i===1&&power!==1?'<span class="pageWing">'+icon('wings')+'</span>':'');
- });
- const [title,effect]=handbook[power];
- if(power!==1)html+='<div class="picture">'+icon(handbook[power][2])+'</div><div class="explain"><b>'+title+'</b><i>─ ♥ ─</i>'+effect+'</div>';
- return html+'<span class="spoken" aria-live="polite">'+title+'. '+effect+'</span>';
+ const grid=handbook.map(([name,,key],i)=>'<button id="power'+i+'" aria-label="'+name+'" aria-pressed="'+(power===i)+'" data-power="'+i+'">'+icon(key)+'</button>').join('');
+ const [title,effect,key]=handbook[power];
+ return board('Poderes','<div class="paper"><div class="tabs">'+grid+'</div><div class="picture">'+icon(key)+'</div><div class="explain" aria-live="polite"><b>'+title+'</b><i>─ ♥ ─</i>'+effect+'</div></div>');
 }
 function cover(start){
  const paths={
@@ -155,15 +179,14 @@ function showMenu(page){
  const box=$('panel'),start=mode==='pause'?'Continuar':'Jugar';
  inputs.clear();box.hidden=false;box.className=page;
  $('pause').hidden=page!=='pause';$('touch').hidden=true;
- const origin={home:6,levels:439,collection:871,book:1303};
- const art=Object.hasOwn(origin,page);
+ const art=['home','levels','book','collection'].includes(page);
  document.body.classList.toggle('shelter',art);
  $('return').hidden=!['collection','book','trails'].includes(page);
  $('effects').hidden=page!=='collection';
  let html='';
  if(page==='home'){
   html=cover(start);
- }else if(page==='levels')html=levelPage(start);
+ }else if(page==='levels')html=levelPage();
  else if(page==='book')html=bookPage();
  else if(page==='collection')html=collectionPage();
  else if(page==='trails'){
@@ -174,7 +197,7 @@ function showMenu(page){
   html='<article><h2>'+(paused?'Pausa':win?'¡Juntos otra vez!':'Otro intento')+'</h2><p>♥ '+score+' / 9'+(paused?' · Punto de control '+(checkpoint+1):'')+'</p>'+
   choice('go',paused?'Seguir':'Volver a jugar','primary')+(paused?choice('reset','Reiniciar'):'')+choice('home','Menú principal')+'</article>';
  }
- box.innerHTML=art&&page!=='home'?'<div class="board" style="'+painting(origin[page],15,426,390)+'">'+html+'</div>':html;
+ box.innerHTML=html;if(page==='levels')paintLevels();
 }
 function panel(){showMenu(mode==='start'?'home':mode==='pause'?'pause':'result')}
 function menuBack(){
@@ -185,16 +208,16 @@ function menuBack(){
 }
 $('return').onclick=menuBack;
 $('effects').onclick=()=>{selected=trail||1;showMenu('trails')};
-function moveCard(d){place=(place+d+10)%10;showMenu('levels')}
+function moveCard(d){place=(place+d+names.length)%names.length;paintLevels()}
 $('panel').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const id=b.id;
  beep(575,.065);
- if(id==='go')play();
+ if(id==='go'||(id==='dots'&&!place))play();
  else if(id==='reset'){mode='start';play()}
  else if(id==='back')menuBack();
  else if(id==='prev'||id==='leftCard')moveCard(-1);
- else if(['next','rightCard','dots'].includes(id))moveCard(1);
+ else if(['next','rightCard'].includes(id))moveCard(1);
  else if(id==='locked')beep(180);
  else if(id==='equip'){
   if(screenId==='trails'||selected>=4){
@@ -209,6 +232,22 @@ $('panel').onclick=e=>{
  else if(id)showMenu(id);
  if(e.detail===0&&!$('panel').hidden)($(id)||$('panel').querySelector('button'))?.focus();
 };
-$('moon').onclick=()=>{night=!night;theme();saveMenu()};
+$('moon').onclick=()=>{night=!night;theme();saveMenu();if(screenId==='levels')paintLevels()};
 $('sound').onclick=()=>{fx=!fx;$('sound').textContent=fx?'♪ Sí':'♪ No';saveMenu();beep(510)};
 $('pause').onclick=()=>pause();
+
+let swipe;
+$('panel').addEventListener('pointerdown',e=>{
+ swipe=screenId==='levels'&&e.target.closest('#cards')?e:null;
+});
+$('panel').addEventListener('pointerup',e=>{
+ const from=swipe;swipe=null;
+ if(!from||from.pointerId!==e.pointerId||screenId!=='levels')return;
+ const dx=e.clientX-from.clientX;
+ if(Math.abs(dx)>Math.max(30,Math.abs(e.clientY-from.clientY))){
+  moveCard(dx<0?1:-1);
+  const cancel=ev=>ev.stopImmediatePropagation();
+  $('panel').addEventListener('click',cancel,{capture:true,once:true});
+  setTimeout(()=>$('panel').removeEventListener('click',cancel,true),120);
+ }
+});

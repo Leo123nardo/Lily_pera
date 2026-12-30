@@ -63,7 +63,6 @@ function preload(){
  this.load.on('loaderror',()=>this.failed=true);
  for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos','jardin'].includes(k)?'':'../')+file+'.png');
  for(const [k,file] of Object.entries({dress:'reposo',stride:'carrera',ouch:'golpe',cuddle:'rescate'}))this.load.image(k,'../bosque-'+file+'.webp');
- this.load.image('art','refugio.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
