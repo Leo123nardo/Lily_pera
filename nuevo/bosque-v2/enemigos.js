@@ -18,6 +18,14 @@ function createFoes(){
   const halo=img(home,0,'halo').setTint(kind.color).setDisplaySize(kind.w*2.5,kind.w*2.5);
   const s=img(home,0,'ataques',kind.base).setOrigin(.5,1);
   const e={type,home,phase,kind,s,halo};
+  if(type===2){
+   e.altitude=levelAt(home)-61;
+   for(let a=home-43;a<=home+43;a++)
+    e.altitude=Math.min(e.altitude,surfaceY(a,belowAt(a,0))-35);
+  }else if(type!==3){
+   e.left=safeTarget(home,home-26);
+   e.right=safeTarget(home,home+26);
+  }
   enemies.push(e);
   if(type===3)guardian=e;
  }
@@ -27,7 +35,7 @@ function enter(e,state,duration){
  e.recoil=null;e.state=state;e.age=0;e.duration=duration;e.from=e.a;e.startY=e.bottom;
 }
 function park(e){
- e.a=e.home;e.bottom=levelAt(e.a)-(e.type===2?57:0);
+ e.a=e.home;e.bottom=e.altitude??levelAt(e.a);
  e.dir=-1;e.wave=0;e.speed=0;e.active=false;e.support=undefined;
  e.s.visible=e.halo.visible=false;
  enter(e,'idle',e.type===0?42:60);
@@ -43,12 +51,24 @@ function safeTarget(from,to){
  for(let j=from;Math.abs(j-to)>1;j+=d)if(floorMap[Math.round(j+d*8)]>300)return j;
  return to;
 }
-function airHeight(a){
- const top=surfaceY(a,belowAt(a,0));
- return Math.min(levelAt(a)-61,top-31);
+function attackTarget(e){
+ const dir=x<e.a?-1:1,limit=e===guardian?260:e.type===2?165:110;
+ const target=e.a+dir*clamp(Math.abs(x-e.a),25,limit);
+ if(e===guardian)return clamp(target,arena.left+28,arena.right-30);
+ if(e.type===0)return safeTarget(e.a,target);
+ if(e.type===2){
+  // Aim at the first solid surface along the dive, never at an empty board.
+  for(let a=target;dir*(a-e.a)>0;a-=dir){
+   if(belowAt(a,0)!==undefined)return a;
+  }
+ }
+ return target;
 }
 function recoverBee(e){
  e.support=undefined;
+ e.flightY=e.altitude;
+ for(let a=Math.min(e.home,e.a);a<=Math.max(e.home,e.a);a++)
+  e.flightY=Math.min(e.flightY,surfaceY(a,belowAt(a,0))-30);
  enter(e,'return',Math.max(38,Math.ceil(Math.abs(e.home-e.a)/1.8)));
 }
 function dive(e,p){
@@ -59,7 +79,8 @@ function dive(e,p){
  const from=e.a,feet=e.bottom;
  for(let i=1;i<=steps;i++){
   const pos=from+(a-from)*i/steps,next=feet+(h-feet)*i/steps;
-  const support=belowAt(pos,e.bottom),top=surfaceY(pos,support);
+  const support=belowAt(pos,0),top=surfaceY(pos,support);
+  if(top<e.bottom-2){recoverBee(e);return}
   e.a=pos;
   if(next>=top){
    e.bottom=top;e.support=support;
@@ -73,10 +94,7 @@ function dive(e,p){
 function launch(e){
  const k=e.type;
  e.dir=x<e.a?-1:1;
- const limit=k===3?260:k===2?165:110;
- e.to=e.a+e.dir*Math.min(limit,Math.max(25,Math.abs(x-e.a)));
- if(k===3)e.to=clamp(e.to,arena.left+28,arena.right-30);
- if(k===0)e.to=safeTarget(e.a,e.to);
+ e.to=attackTarget(e);
  if(k===1)e.speed=2.4;
  if(k===2){
   const h=surfaceY(e.to,belowAt(e.to,e.bottom));
@@ -99,8 +117,10 @@ function enemyStep(e){
  case 'idle':{
   if(!boss){
    const a=e.home+(bee?19:k?26:8)*Math.sin(f/(bee?26:43));
-   e.dir=a<e.a?-1:1;e.a=a;
-   e.bottom=bee?airHeight(a)-7*Math.sin(f/13):levelAt(a);
+   const delta=clamp((bee?a:clamp(a,e.left,e.right))-e.a,-1,1);
+   if(delta)e.dir=Math.sign(delta);
+   e.a+=delta;
+   e.bottom=bee?e.bottom+clamp(e.altitude-7*Math.sin(f/13)-e.bottom,-1,1):levelAt(e.a);
   }
   if(Math.abs(x-e.a)<e.kind.range&&(!boss||x>=arena.left)&&
      (bee||boss||Math.abs(y-e.bottom)<68)){
@@ -116,11 +136,12 @@ function enemyStep(e){
   break;
  case 'alert':
   e.dir=x<e.a?-1:1;
+  if(p>=1)e.windDir=e.dir;
   if(p>=1)enter(e,'wind',boss?24+e.hp*3:bee?22:26);
   break;
  case 'wind':
   e.dir=x<e.a?-1:1;
-  if(bee){e.a=e.from-e.dir*9*p;e.bottom=e.startY-10*p}
+  if(bee){e.a=e.from-e.windDir*9*p;e.bottom=e.startY-10*p}
   if(p>=1)launch(e);
   break;
  case 'attack':
@@ -156,8 +177,11 @@ function enemyStep(e){
   break;
  case 'return':
   e.dir=e.home<e.a?-1:1;
-  e.a=e.from+(e.home-e.from)*(.5-.5*Math.cos(p*Math.PI));
-  e.bottom=bee?e.startY+(airHeight(e.a)-e.startY)*Math.sin(p*Math.PI/2):levelAt(e.a);
+  {
+   const travel=bee?Math.max(0,(p-.4)/.6):p;
+   e.a=e.from+(e.home-e.from)*(.5-.5*Math.cos(travel*Math.PI));
+   e.bottom=bee?e.startY+(e.flightY-e.startY)*Math.sin(Math.min(1,p/.4)*Math.PI/2):levelAt(e.a);
+  }
   if(p>=1)enter(e,'idle',42);
   break;
  case 'fade':
@@ -177,7 +201,10 @@ function foeHeight(e){
  if(e.state==='wind')return h*[.72,.88,1,.8][e.type];
  return h;
 }
-function waveX(e,dir){return e.a+dir*(9+e.wave*(e===guardian?2.5:1.9))}
+function waveX(e,dir){
+ const u=e.a+dir*(9+e.wave*(e===guardian?2.5:1.9));
+ return safeTarget(e.a,u)===u?u:null;
+}
 function fight(prev){
  if(inv)return false;
  for(const e of enemies){
@@ -185,7 +212,7 @@ function fight(prev){
   const boss=e===guardian;
   if(e.wave)for(const dir of [-1,1]){
    const u=waveX(e,dir);
-   if(Math.abs(x-u)<9&&y>=levelAt(u)-8&&y<=levelAt(u)+20){enemyHit(e);return true}
+   if(u!==null&&Math.abs(x-u)<9&&y>=levelAt(u)-8&&y<=levelAt(u)+20){enemyHit(e);return true}
   }
   const top=e.bottom-foeHeight(e);
   if(Math.abs(x-e.a)>(boss?25:15)||y<top||y-24>e.bottom-3)continue;
@@ -265,7 +292,7 @@ function drawEnemy(e){
   g.fillStyle(0x521338).fillRect(a-3,v-1,6,14);
   g.fillStyle(0xffed66).fillRect(a-1,v,2,7).fillRect(a-1,v+9,2,2);
   if(state==='wind'&&k!==1){
-   const u=clamp(x,boss?arena.left+28:a-(bee?165:110),boss?arena.right-30:a+(bee?165:110));
+   const u=attackTarget(e);
    const aimY=bee?surfaceY(u,belowAt(u,bottom)):levelAt(u);
    if(Number.isFinite(aimY))g.lineStyle(2,0xff729c,.8).strokeEllipse(u,aimY,24-9*p,5);
   }
@@ -278,7 +305,8 @@ function drawEnemy(e){
   }
  }
  if(e.wave)for(const d of [-1,1]){
-  const u=waveX(e,d),v=levelAt(u);
+  const u=waveX(e,d);if(u===null)continue;
+  const v=levelAt(u);
   g.fillStyle(kind.color).fillTriangle(u-8*d,v,u,v-11,u+4*d,v);
   g.fillStyle(0xfff5ed).fillRect(u-1,v-7,2,6);
  }
