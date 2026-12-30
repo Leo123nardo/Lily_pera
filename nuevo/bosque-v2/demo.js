@@ -8,7 +8,7 @@ const sheets={
  partner:['partner',[[64,33,234,262],[363,34,236,261],[657,54,250,241],[975,38,231,257],[63,336,235,264],[353,339,253,261],[654,337,254,264],[979,340,234,261],[25,702,274,211],[349,643,257,270],[654,633,261,248],[956,674,281,239],[35,950,262,286],[332,956,270,280],[629,965,283,271],[942,968,286,268]]],
  motion:['motion',[[28,55,273,215],[346,61,264,208],[656,71,256,199],[973,66,251,203],[28,377,256,205],[338,372,263,209],[650,369,261,213],[963,364,267,203],[32,658,244,250],[340,659,251,198],[655,675,252,174],[963,673,258,210],[24,1013,255,194],[331,986,241,220],[632,993,273,203],[954,971,240,237]]],
  meadow:['pradera-sprites',[[14,90,392,234],[420,59,403,288],[840,90,400,264],[40,461,350,306],[449,474,358,289],[893,475,311,276],[29,943,375,234],[459,876,332,314],[861,950,363,228]]],
- wings:['vuelo',Array.from({length:4},(_,i)=>[i*256,1280,256,256])]};
+ ...foeSheets};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='loading',night=false,fx=true,ac,scene,player,leo,world,shade,shadow,sky,glow;
 let x,y,vy,vx,face,ground,grace,queue,dash,cool,life,checkpoint,inv,score,clock,cam,acc,land,finish;
@@ -64,7 +64,7 @@ window.onblur=()=>{inputs.clear();if(mode==='play')pause()};
 function preload(){
  this.load.on('progress',p=>$('msg').textContent='Entrando al bosque · '+Math.floor(100*p)+'%');
  this.load.on('loaderror',()=>this.failed=true);
- for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet'].includes(k)?'':'../')+file+'.png');
+ for(const [k,[file]] of Object.entries(sheets))this.load.image(k,(['rest','partner','motion','transition','greet','ataques','pasos'].includes(k)?'':'../')+file+'.png');
  this.load.image('day','../pradera.png');this.load.image('night','../pradera-luna.png');
 }
 function create(){
@@ -82,24 +82,22 @@ function create(){
  if(v==='#'){pen.fillStyle=j<2||i===row.indexOf('#')||i===row.lastIndexOf('#')?'#802047':j<5?'#ff89af':'#f02f68';pen.fillRect(i,j,1,1)}
  }));pen.fillStyle='white';pen.fillRect(3,2,3,2);heart.refresh();
  createPradera();
- for(const [type,a,phase] of foes){
- const b=levelAt(a);enemies.push({type,home:a,b,phase,s:img(a,b,'meadow',3),warn:this.add.text(0,0,'!',{font:'bold 13px Arial',color:'#ffec68',stroke:'#42223d',strokeThickness:3}).setOrigin(.5)});world.add(enemies.at(-1).warn)
- }
+ createFoes();
  glow=img(0,0,'halo').setDisplaySize(90,90);
  shadow=this.add.ellipse(0,0,23,4,0x391633,.35);world.add(shadow);
  player=img(0,0,'rest',0).setOrigin(.5,1);leo=img((goal+25),205,'partner',0).setOrigin(.5,1);createExtras();
  for(let j=0;j<40;j++){const s=this.add.rectangle(0,0,5,3,0xffadc6);world.add(s);pool.push(s.setVisible(false))}
  if(!reduced)for(let j=0;j<24;j++)motes.push(this.add.rectangle(0,0,3+j%5,2+j%4,0xffaace));
  this.game.canvas.parentElement.prepend(this.game.canvas);
- reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Corre cuesta abajo, salta desde las ramas y evita las tablas agrietadas.','Empezar');
+ reset();mode='start';panel('Pradera de cerezos','Encuentra a Leo y reúne los nueve corazones. Esquiva los ataques y salta sobre los enemigos cuando veas estrellas.','Empezar');
 }
 function img(a,b,key,i){const s=scene.add.image(a,b,key,i);world.add(s);return s}
 function spawn(){
- runTicks=settle=restTicks=stridePhase=0;resetSurfaces();x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
+ runTicks=settle=restTicks=stridePhase=0;resetSurfaces();resetFoes(false);x=stops[checkpoint];y=levelAt(x);vx=vy=dash=cool=queue=land=0;ground=true;grace=6;face=1;inv=65;cam=clamp(x-133,0,cameraEnd)
 }
 function reset(){
  clock=score=checkpoint=finish=acc=0;life=3;spawn();
- for(const e of enemies){e.dead=false;e.dir=null;e.s.visible=true;e.warn.visible=false}
+ resetFoes(true);
  for(const h of hearts){h.s.visible=h.light.visible=true}
  pool.forEach(s=>s.visible=false);hud()
 }
@@ -108,37 +106,12 @@ function burst(a,b,color,n=8){
  if(reduced)return;
  for(const s of pool){if(!s.visible){s.setPosition(a,b).setVisible(true).setFillStyle(color);s.dx=Math.random()*4-2;s.dy=-Math.random()*3;s.ttl=24;if(!--n)break}}
 }
-function patrol(e){
- const {type:k,b,home,s,phase}=e,f=clock+phase,p=f%180;
- let a=home,h=b-10,warn=false,guard=false,hit=false;
- if(k===0){
- const q=f%100;warn=q>=81;a+=10*Math.sin(f/18);h-=34*Math.max(0,Math.sin(q*Math.PI/50));
- }else if(k===1){
- guard=p<64;warn=p>151;
- a+=guard?-48*Math.cos(Math.PI*p/64):48*Math.cos(Math.PI*(p-64)/116);
- }else{
- if(p===108||e.dir==null)e.dir=x<home?-1:1;
- warn=p>=80&&p<108;hit=p>=108;
- const dive=hit?Math.sin(Math.PI*(p-108)/72):0;
- a+=16*Math.sin(f/28)+e.dir*dive*47;h=b-66+10*Math.sin(f/16)+dive*51;
- }
- if(k!==2)h+=levelAt(a)-b;
- s.setPosition(a,h).setFlipX(k===2?(hit?e.dir<0:x<a):x>a);
- if(k===2)s.setTexture('wings',[0,1,2,3,2,1][Math.floor(f/3)%6]).setDisplaySize(28,28);
- else s.setTexture('meadow',3+k+(guard||warn&&!k?3:0)).setDisplaySize(24,guard?22:warn?16:20);
- s.rotation=guard?f*.19:0;e.warn.setPosition(a,h-19).setVisible(warn);
- e.guard=guard;
-}
 function tick(){
  clock++;
  for(const s of pool)if(s.visible){s.x+=s.dx;s.y+=s.dy;s.dy+=.14;s.alpha=--s.ttl/24;if(!s.ttl)s.visible=false}
  if(mode==='hurt'){if(!--finish){if(!life){mode='lost';panel('Otro intento','Conseguiste '+score+' de 9 corazones.','Volver a jugar')}else{spawn();mode='play'}}return}
  if(mode==='hug'){if(!--finish){mode='win';panel('¡Juntos otra vez!',score+' de 9 corazones · Pradera completada','Jugar de nuevo')}return}
- springs();
- for(const e of enemies)if(!e.dead){
-  e.s.visible=Math.abs(e.home-x)<540;
-  if(e.s.visible)patrol(e);else e.warn.visible=false;
- }
+ springs();advanceFoes();
  const dir=+down('right')-+down('left');
  if(inv)inv--;if(cool)cool--;if(land)land--;
  if(ground)grace=6;else if(grace)grace--;
@@ -162,7 +135,7 @@ function tick(){
  }
  vy=Math.min(10,vy+(vy<0&&!down('jump') ? .76 :.39));
  }
- x=clamp(x+vx,9,endX-9);y+=vy;
+ x=clamp(x+vx,9,guardian.hp||guardian.state==="fade"?arena.right:endX-9);y+=vy;
  const on=landOnSurface(prev,ground);
  if(on&&!reduced&&Math.abs(vx)>3.1&&clock%4===0)burst(x-9*face,y-2,0xff96bf,2);
  ground=on;
@@ -182,11 +155,7 @@ function tick(){
  h.s.visible=h.light.visible=false;score++;hud();burst(h.a,h.b,0xffdd64,13);beep(680+score*36)
  }
  if(y>281)return damage();
- for(const e of enemies)if(!e.dead&&!inv&&Math.abs(x-e.s.x)<15&&y>=e.s.y-10&&y-27<=e.s.y+8){
- if(!e.guard&&vy>0&&prev<=e.s.y-3){
- e.dead=true;e.warn.visible=e.s.visible=false;vy=-6.5;ground=false;grace=0;burst(e.s.x,e.s.y,0xffb4ad,14);beep(280)
- }else return damage()
- }
+ if(fight(prev))return;
  if(on&&x>=goal){rise=0;mode='hug';finish=132;x=goal-1;face=1;vx=0;burst((goal+12),168,0xff7399,25);beep(810,.35)}
 }
 function damage(){life--;hud();mode='hurt';finish=42;inputs.clear();beep(98,.3);burst(x,y-14,0xff5786,16)}
@@ -325,9 +294,9 @@ function update(now,dt){
  if(playing){
  acc+=Math.min(100,dt);
  while(acc>=1000/60){acc-=1000/60;tick();if(mode==='win'||mode==='lost')break}
- }else if(mode==='start')for(const e of enemies)if(e.home<540)patrol(e);
+ }
  const f=mode==='start'?now*.06:clock;
- drawPradera(f);drawCerezo(f);
+ drawPradera(f);drawFoes();drawCerezo(f);
  shadow.setPosition(x,y).setVisible(ground);glow.setPosition(x,y-14).setAlpha(shade.alpha*.55);
  world.y=Math.round(rise*2);world.x=-Math.round(cam*2);sky.x=shade.x=-cam*100/cameraEnd;
  shade.alpha+=((+night)-shade.alpha)*Math.min(1,dt/270);
